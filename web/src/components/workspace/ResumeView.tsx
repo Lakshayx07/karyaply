@@ -10,7 +10,7 @@ import {
   recordResumeUpload,
   type PlanTier,
 } from '../../lib/usageLimits';
-import type { UserProfile } from '../../types/app';
+import { EMPTY_PROFILE, type UserProfile } from '../../types/app';
 
 interface Props {
   profile: UserProfile;
@@ -71,7 +71,7 @@ export default function ResumeView({ profile, planTier, onSave, onOpenPro }: Pro
       }
 
       if (!isPro) recordResumeUpload();
-      const parsed = parseResumeIntoProfile(text, draft, file.name);
+      const parsed = parseResumeIntoProfile(text, { ...EMPTY_PROFILE, customAnswers: { ...EMPTY_PROFILE.customAnswers } }, file.name);
       setDraft(parsed);
       await onSave(parsed);
       setNoticeTone('ok');

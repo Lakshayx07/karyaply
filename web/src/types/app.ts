@@ -86,6 +86,43 @@ export const DEFAULT_SETTINGS: WebSettings = {
   lastSyncedAt: null,
 };
 
+export const EMPTY_PROFILE: UserProfile = {
+  firstName: '',
+  lastName: '',
+  fullName: '',
+  email: '',
+  phone: '',
+  location: '',
+  city: '',
+  state: '',
+  country: '',
+  postalCode: '',
+  linkedin: '',
+  github: '',
+  portfolio: '',
+  college: '',
+  degree: '',
+  branch: '',
+  graduationYear: '',
+  cgpa: '',
+  currentCompany: '',
+  currentRole: '',
+  yearsOfExperience: '',
+  skills: [],
+  summary: '',
+  workAuthorization: '',
+  needsSponsorship: '',
+  willingToRelocate: '',
+  noticePeriod: '',
+  expectedCtc: '',
+  resumeFileName: '',
+  resumeText: '',
+  customAnswers: {
+    whyCompany: '',
+    proudProject: '',
+  },
+};
+
 export const DEMO_PROFILE: UserProfile = {
   firstName: 'Aarav',
   lastName: 'Sharma',

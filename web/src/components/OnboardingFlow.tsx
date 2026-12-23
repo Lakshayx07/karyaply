@@ -34,7 +34,7 @@ import {
   recordResumeUpload,
   type PlanTier,
 } from '../lib/usageLimits';
-import { DEMO_PROFILE, type UserProfile } from '../types/app';
+import { DEMO_PROFILE, EMPTY_PROFILE, type UserProfile } from '../types/app';
 
 interface Props {
   initialProfile: UserProfile;
@@ -124,7 +124,8 @@ export default function OnboardingFlow({
       }
 
       if (!isPro) recordResumeUpload();
-      const parsed = parseResumeIntoProfile(text, profile, file.name);
+      // Always parse cleanly into an EMPTY profile so no stale/random details leak in
+      const parsed = parseResumeIntoProfile(text, { ...EMPTY_PROFILE, customAnswers: { ...EMPTY_PROFILE.customAnswers } }, file.name);
       if (check.status === 'warning') {
         setPendingParsed(parsed);
         return;
@@ -191,6 +192,9 @@ export default function OnboardingFlow({
     setSkillInput('');
   }
 
+  const hasRealResume =
+    justUploaded || (Boolean(profile.resumeFileName) && profile.resumeFileName !== 'sample-resume.txt');
+  const activeStep: 1 | 2 | 3 | 4 = hasRealResume ? step : 1;
   const radius = 56;
   const circ = 2 * Math.PI * radius;
   const offset = circ - (audit.score / 100) * circ;
@@ -206,9 +210,9 @@ export default function OnboardingFlow({
         {/* Minimal Horizontal Stepper */}
         <div className="mx-auto mb-10 flex max-w-[680px] items-center justify-between">
           {STEP_META.map((s, idx) => {
-            const active = step === s.id;
-            const done = step > s.id;
-            const unlocked = s.id === 1 || justUploaded || Boolean(profile.resumeFileName);
+            const active = activeStep === s.id;
+            const done = activeStep > s.id;
+            const unlocked = s.id === 1 || hasRealResume;
             return (
               <div key={s.id} className="flex flex-1 items-center last:flex-none">
                 <button
@@ -251,7 +255,7 @@ export default function OnboardingFlow({
         {/* Main Card */}
         <div className="surface-elevated overflow-hidden rounded-[28px] border border-black/[0.05] bg-white p-6 sm:p-10">
           {/* STEP 1: Upload Resume */}
-          {step === 1 && (
+          {activeStep === 1 && (
             <div className="animate-fade-up text-center">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-[#0071e3]/10 px-3.5 py-1 font-display text-[12px] font-bold uppercase tracking-[0.08em] text-[#0071e3]">
                 Step 1 of 4
@@ -399,7 +403,7 @@ export default function OnboardingFlow({
           )}
 
           {/* STEP 2: Fetch User Details */}
-          {step === 2 && (
+          {activeStep === 2 && (
             <div className="animate-fade-up">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
@@ -532,7 +536,7 @@ export default function OnboardingFlow({
           )}
 
           {/* STEP 3: ATS Score & Actionable Feedback */}
-          {step === 3 && (
+          {activeStep === 3 && (
             <div className="animate-fade-up">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-[#0071e3]/10 px-3 py-1 font-display text-[11.5px] font-bold uppercase tracking-[0.08em] text-[#0071e3]">
                 Step 3 of 4 · ATS Resume Check
@@ -759,7 +763,7 @@ export default function OnboardingFlow({
           )}
 
           {/* STEP 4: Matched Jobs According to Resume */}
-          {step === 4 && (
+          {activeStep === 4 && (
             <div className="animate-fade-up">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>

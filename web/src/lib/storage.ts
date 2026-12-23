@@ -1,7 +1,6 @@
 import {
   DEFAULT_SETTINGS,
-  DEMO_APPLICATIONS,
-  DEMO_PROFILE,
+  EMPTY_PROFILE,
   type ApplicationRecord,
   type UserProfile,
   type WebSettings,
@@ -32,11 +31,14 @@ function write<T>(key: string, value: T): void {
 
 export function loadProfile(): UserProfile {
   const saved = read<Partial<UserProfile> | null>(KEYS.profile, null);
-  if (!saved) return DEMO_PROFILE;
+  // Never pre-populate fake/demo user details until the user actually uploads a resume
+  if (!saved || saved.resumeFileName === 'sample-resume.txt') {
+    return { ...EMPTY_PROFILE, customAnswers: { ...EMPTY_PROFILE.customAnswers } };
+  }
   return {
-    ...DEMO_PROFILE,
+    ...EMPTY_PROFILE,
     ...saved,
-    customAnswers: { ...DEMO_PROFILE.customAnswers, ...(saved.customAnswers ?? {}) },
+    customAnswers: { ...EMPTY_PROFILE.customAnswers, ...(saved.customAnswers ?? {}) },
   };
 }
 
@@ -45,7 +47,10 @@ export function persistProfile(profile: UserProfile): void {
 }
 
 export function loadApplications(): ApplicationRecord[] {
-  return read<ApplicationRecord[]>(KEYS.applications, DEMO_APPLICATIONS);
+  const saved = read<ApplicationRecord[] | null>(KEYS.applications, null);
+  if (!saved) return [];
+  // Drop legacy auto-seeded demo applications if present
+  return saved.filter((a) => !a.id.startsWith('demo-'));
 }
 
 export function persistApplications(apps: ApplicationRecord[]): void {

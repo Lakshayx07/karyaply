@@ -49,6 +49,8 @@ export default function MatchedJobsView({ profile, applications, planTier, onApp
   const visibleJobs = isPro ? ranked : ranked.slice(0, FREE_LIMITS.maxCompanies);
   const lockedCount = isPro ? 0 : Math.max(0, ranked.length - FREE_LIMITS.maxCompanies);
 
+  const hasResume = Boolean(profile.resumeFileName) || profile.skills.length > 0;
+
   return (
     <div className="space-y-6 animate-fade-up">
       <div>
@@ -59,9 +61,23 @@ export default function MatchedJobsView({ profile, applications, planTier, onApp
           Jobs matched to your resume.
         </h1>
         <p className="mt-1 text-[14.5px] text-[#6e6e73]">
-          Structured with company stack requirements matched against your {profile.skills.length} resume skills.
+          {hasResume
+            ? `Structured with company stack requirements matched against your ${profile.skills.length} resume skills.`
+            : 'Upload your resume in Resume Studio first to see real skill-matched percentages.'}
         </p>
       </div>
+
+      {!hasResume ? (
+        <div className="rounded-3xl border border-dashed border-black/15 bg-white p-12 text-center">
+          <p className="font-display text-[18px] font-bold text-[#1d1d1f]">
+            No resume uploaded yet
+          </p>
+          <p className="mx-auto mt-1.5 max-w-[360px] text-[13.5px] text-[#6e6e73]">
+            Upload your PDF or TXT resume in Resume Studio so we can extract your real skills and rank matching companies.
+          </p>
+        </div>
+      ) : (
+        <>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative min-w-[220px] flex-1 max-w-[360px]">
@@ -234,6 +250,8 @@ export default function MatchedJobsView({ profile, applications, planTier, onApp
       <p className="text-center text-[11.5px] text-[#86868b]">
         Company tech stacks reflect publicly reported engineering requirements. Stipends marked (Est.) are indicative market estimates — always confirm live details on the official portal.
       </p>
+        </>
+      )}
     </div>
   );
 }
