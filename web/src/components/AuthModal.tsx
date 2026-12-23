@@ -100,7 +100,12 @@ export default function AuthModal({
             const result = await apiGoogleLogin(apiBaseUrl, resp.credential);
             onSuccessRef.current(result.token, result.user);
           } catch (err) {
-            setError(err instanceof Error ? err.message : 'Google sign-in verification failed.');
+            const rawMsg = err instanceof Error ? err.message : 'Google sign-in verification failed.';
+            if (/failed to fetch|networkerror/i.test(rawMsg)) {
+              setError(`Cannot reach API server (${apiBaseUrl}). Check VITE_API_BASE_URL on Vercel, Render status, and ALLOWED_ORIGINS.`);
+            } else {
+              setError(rawMsg);
+            }
           } finally {
             setBusy(false);
           }

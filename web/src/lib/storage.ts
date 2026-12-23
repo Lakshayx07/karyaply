@@ -59,7 +59,23 @@ export function persistApplications(apps: ApplicationRecord[]): void {
 
 export function loadSettings(): WebSettings {
   const saved = read<Partial<WebSettings>>(KEYS.settings, {});
-  return { ...DEFAULT_SETTINGS, ...saved };
+  const isLocalHost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  // Never let a stale cached "http://localhost:4000" override the live production API URL
+  const shouldUseEnvUrl =
+    !isLocalHost &&
+    Boolean(saved.apiBaseUrl) &&
+    /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(saved.apiBaseUrl || '');
+
+  return {
+    ...DEFAULT_SETTINGS,
+    ...saved,
+    apiBaseUrl: shouldUseEnvUrl
+      ? DEFAULT_SETTINGS.apiBaseUrl
+      : saved.apiBaseUrl || DEFAULT_SETTINGS.apiBaseUrl,
+  };
 }
 
 export function persistSettings(settings: WebSettings): void {
