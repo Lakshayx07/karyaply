@@ -23,8 +23,8 @@ interface Props {
 const SAMPLE_JD = `We are looking for a Software Engineering Intern (Full-Stack) who is strong in Data Structures & Algorithms, React, TypeScript, Node.js, Express.js, PostgreSQL, REST APIs, and Git. Experience with Docker, Redis, AWS, or CI/CD is a plus. You will collaborate with product engineers to design scalable APIs and crisp user interfaces.`;
 
 export default function AtsView({ profile, settings, planTier, onSaveJob, onOpenPro }: Props) {
-  const [company, setCompany] = useState('NovaStack Labs');
-  const [role, setRole] = useState('Software Engineering Intern');
+  const [company, setCompany] = useState('');
+  const [role, setRole] = useState('');
   const [url, setUrl] = useState('');
   const [jd, setJd] = useState(SAMPLE_JD);
   const [result, setResult] = useState<MatchResult | null>(null);

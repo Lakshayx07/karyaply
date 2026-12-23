@@ -774,7 +774,7 @@ export default function OnboardingFlow({
                     Top jobs matching your resume
                   </h2>
                   <p className="mt-1 text-[14.5px] text-[#6e6e73]">
-                    Ranked by live skill overlap with your {profile.skills.length} parsed skills. Save roles to your personal dashboard.
+                    Ranked by live skill overlap with your {profile.skills.length} parsed skills. Apply directly on each company’s official careers portal.
                   </p>
                 </div>
                 <button

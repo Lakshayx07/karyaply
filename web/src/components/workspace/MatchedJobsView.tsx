@@ -14,7 +14,7 @@ interface Props {
 
 export default function MatchedJobsView({ profile, applications, planTier, onApplyJob, onOpenPro }: Props) {
   const [query, setQuery] = useState('');
-  const [modeFilter, setModeFilter] = useState<'all' | 'Direct' | 'Remote' | 'Hybrid' | 'On-site'>('all');
+  const [modeFilter, setModeFilter] = useState<'all' | 'Remote' | 'Hybrid' | 'On-site'>('all');
 
   const appliedKeys = useMemo(
     () =>
@@ -29,8 +29,7 @@ export default function MatchedJobsView({ profile, applications, planTier, onApp
   const ranked = useMemo(() => {
     const all = rankJobsForSkills(profile.skills);
     return all.filter((j) => {
-      if (modeFilter === 'Direct' && j.applyChannel !== 'direct') return false;
-      if (modeFilter !== 'all' && modeFilter !== 'Direct' && j.mode !== modeFilter) return false;
+      if (modeFilter !== 'all' && j.mode !== modeFilter) return false;
       if (!query.trim()) return true;
       const q = query.toLowerCase();
       const isPro = isProPlan(planTier);
@@ -62,7 +61,7 @@ export default function MatchedJobsView({ profile, applications, planTier, onApp
         </h1>
         <p className="mt-1 text-[14.5px] text-[#6e6e73]">
           {hasResume
-            ? `Structured with company stack requirements matched against your ${profile.skills.length} resume skills.`
+            ? `Real companies with stack requirements matched against your ${profile.skills.length} resume skills. Click Apply Now to open the official careers portal with your Quick-Apply Kit.`
             : 'Upload your resume in Resume Studio first to see real skill-matched percentages.'}
         </p>
       </div>
@@ -90,7 +89,7 @@ export default function MatchedJobsView({ profile, applications, planTier, onApp
           />
         </div>
         <div className="inline-flex flex-wrap rounded-full bg-[#f5f5f7] p-1">
-          {(['all', 'Direct', 'Remote', 'Hybrid', 'On-site'] as const).map((m) => (
+          {(['all', 'Remote', 'Hybrid', 'On-site'] as const).map((m) => (
             <button
               key={m}
               type="button"
