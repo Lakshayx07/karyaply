@@ -1,7 +1,7 @@
-import { ArrowRight, Briefcase, CheckCircle2, FileText, Puzzle, Sparkles, TrendingUp, Wand2 } from 'lucide-react';
+import { ArrowRight, Briefcase, CheckCircle2, Compass, FileText, Puzzle, Sparkles, TrendingUp } from 'lucide-react';
 import { STATUS_META, STATUS_ORDER, type ApplicationRecord, type UserProfile } from '../../types/app';
 
-export type WorkspaceTab = 'overview' | 'resume' | 'ats' | 'ai' | 'tracker' | 'extension';
+export type WorkspaceTab = 'overview' | 'jobs' | 'resume' | 'tracker' | 'extension';
 
 interface Props {
   profile: UserProfile;
@@ -48,10 +48,10 @@ export default function OverviewView({ profile, applications, isSynced, onNaviga
         </div>
         <button
           type="button"
-          onClick={() => onNavigate('ats')}
+          onClick={() => onNavigate('jobs')}
           className="btn-sheen inline-flex shrink-0 items-center gap-2 rounded-full bg-[#0071e3] px-5 py-2.5 text-[13px] font-semibold text-white shadow-[0_6px_18px_rgba(0,113,227,0.24)] transition hover:bg-[#0077ed]"
         >
-          Analyze a Job
+          Browse Matched Jobs
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>
@@ -126,8 +126,8 @@ export default function OverviewView({ profile, applications, isSynced, onNaviga
             </h2>
             <div className="mt-4 space-y-2.5">
               {[
+                { tab: 'jobs' as const, title: 'Browse Matched Jobs', desc: 'Real companies sorted by resume overlap', icon: Compass },
                 { tab: 'resume' as const, title: 'Update Resume Profile', desc: 'Upload PDF/TXT & auto-parse skills', icon: FileText },
-                { tab: 'ai' as const, title: 'Draft AI Answer', desc: 'Cover letter & "Why this company?"', icon: Wand2 },
                 { tab: 'extension' as const, title: 'Pair Autofill Extension', desc: '1-click fill on LinkedIn / Workday', icon: Puzzle },
               ].map(({ tab, title, desc, icon: Icon }) => (
                 <button

@@ -7,15 +7,12 @@ import {
   LayoutDashboard,
   Puzzle,
   Sparkles,
-  Wand2,
 } from 'lucide-react';
 import type { RankedJob } from '../../data/jobsCatalog';
 import type { PlatformOption } from '../../lib/platform';
 import type { PlanTier } from '../../lib/storage';
 import type { ApplicationRecord, ApplicationStatus, UserProfile, WebSettings } from '../../types/app';
 import UserProfileMenu from '../UserProfileMenu';
-import AiStudioView from './AiStudioView';
-import AtsView from './AtsView';
 import ExtensionView from './ExtensionView';
 import MatchedJobsView from './MatchedJobsView';
 import OverviewView, { type WorkspaceTab } from './OverviewView';
@@ -46,8 +43,6 @@ const NAV_ITEMS: Array<{ id: ShellTab; label: string; icon: typeof LayoutDashboa
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'jobs', label: 'Matched Jobs', icon: Compass },
   { id: 'resume', label: 'Resume Studio', icon: FileText },
-  { id: 'ats', label: 'ATS Analyzer', icon: Sparkles },
-  { id: 'ai', label: 'AI Answers', icon: Wand2 },
   { id: 'tracker', label: 'Job Tracker', icon: Briefcase },
   { id: 'extension', label: 'Extension & Sync', icon: Puzzle },
 ];
@@ -212,16 +207,6 @@ export default function WorkspaceShell({
               onOpenPro={onOpenPro}
             />
           )}
-          {activeTab === 'ats' && (
-            <AtsView
-              profile={profile}
-              settings={settings}
-              planTier={planTier}
-              onSaveJob={onAddApplication}
-              onOpenPro={onOpenPro}
-            />
-          )}
-          {activeTab === 'ai' && <AiStudioView profile={profile} settings={settings} />}
           {activeTab === 'tracker' && (
             <TrackerView
               applications={applications}
