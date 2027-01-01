@@ -25,29 +25,29 @@ export default function Navbar({
   onSignOut,
 }: Props) {
   return (
-    <header className="glass-nav sticky top-0 z-40 border-b border-black/[0.05]">
-      <div className="mx-auto flex h-14 max-w-[1060px] items-center justify-between px-5 sm:px-6">
+    <header className="glass-nav sticky top-0 z-40 border-b border-slate-200">
+      <div className="mx-auto flex h-16 max-w-[1224px] items-center justify-between gap-2 px-5 sm:px-8">
         <a href="#top" className="flex items-center gap-2 text-[#1d1d1f]">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-b from-[#0a84ff] to-[#005ecb] text-white shadow-[0_2px_8px_rgba(0,113,227,0.3)]">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-700 text-white">
             <Sparkles className="h-3.5 w-3.5" />
           </span>
-          <span className="font-display text-[15px] font-bold tracking-[-0.025em]">Karyaply</span>
+          <span className="font-display text-[17px] font-extrabold tracking-[-0.025em]">Karyaply</span>
         </a>
 
-        <nav className="hidden items-center gap-8 text-[12.5px] font-medium text-[#6e6e73] md:flex">
-          <a href="#get-started" className="transition hover:text-[#1d1d1f]">How it works</a>
+        <nav className="hidden items-center gap-7 text-sm font-medium text-[#6e6e73] md:flex">
+          <a href="#get-started" className="transition hover:text-[#1d1d1f]">Resume setup</a>
           <a href="#privacy" className="transition hover:text-[#1d1d1f]">Privacy</a>
           <a href="#plans" className="transition hover:text-[#1d1d1f]">Plans</a>
-          <a href="#download" className="transition hover:text-[#1d1d1f]">Install App</a>
+          <a href="#download" className="transition hover:text-[#1d1d1f]">Install</a>
         </nav>
 
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={returningUser ? onOpenDashboard : onStart}
-            className="rounded-full bg-[#1d1d1f] px-4 py-1.5 text-[12px] font-semibold text-white transition hover:bg-black/80 active:scale-[0.98]"
+            className="k-primary px-3.5 text-[13px] sm:px-5"
           >
-            {returningUser ? 'Dashboard' : 'Get Started'}
+            {returningUser ? 'Dashboard' : 'Get started'}
           </button>
 
           {user && (

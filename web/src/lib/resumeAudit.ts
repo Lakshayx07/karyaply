@@ -1,17 +1,17 @@
-import type { UserProfile } from '../types/app';
 import { extractSkills } from './atsMatcher';
 
 export interface AuditFeedbackItem {
   id: string;
   category: string;
-  severity: 'high' | 'medium' | 'good';
+  severity: 'high' | 'medium';
   title: string;
   remark: string;
   solution: string;
-  example?: string;
+  evidence?: string;
+  rewrite?: string;
 }
 
-export interface ResumeAuditResult {
+interface ResumeAuditResult {
   score: number;
   grade: 'Excellent' | 'Strong' | 'Average' | 'Needs Work' | 'Weak';
   wordCount: number;
@@ -22,306 +22,225 @@ export interface ResumeAuditResult {
   strengths: string[];
 }
 
-const STRONG_VERBS = [
-  'built', 'developed', 'engineered', 'designed', 'implemented', 'optimized',
-  'reduced', 'increased', 'scaled', 'shipped', 'deployed', 'automated',
-  'architected', 'launched', 'led', 'spearheaded', 'migrated', 'integrated',
-  'accelerated', 'streamlined', 'refactored', 'delivered', 'authored',
-];
+const STRONG_VERBS = /\b(?:built|developed|engineered|designed|implemented|optimized|reduced|increased|scaled|shipped|deployed|automated|architected|launched|led|spearheaded|migrated|integrated|accelerated|streamlined|refactored|delivered|authored)\b/gi;
+const WEAK_PHRASES = /\b(?:responsible for|worked on|helped with|assisted in|team player|hard[ -]?working|passionate learner|fast learner|go-getter|synergy|duties included|tried to)\b/gi;
+const METRICS = /\b\d+(?:[,.]\d+)*\+?(?:\s*%|\s*(?:ms|seconds|minutes|users|students|downloads|requests|customers|repositories|repos|tests|stars|hours|days)\b)/gi;
+const BULLETS = /(?:^|\s)[•●▪◦]\s*|^\s*[-*]\s+/gm;
+const EMAIL = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
+const PHONE = /(?:^|[\s|:])((?:\+\d{1,3}[ .-]?)?(?:\(\d{2,5}\)[ .-]?)?\d{3,5}[ .-]?\d{3,5})(?![.\dA-Za-z])/m;
+const LINKEDIN = /\b(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[\w-]+/i;
+const GITHUB = /\b(?:https?:\/\/)?(?:www\.)?github\.com\/[\w-]+/i;
+const SECTION_NAMES = 'education|academics|qualifications|(?:technical )?skills|technical toolkit|technologies|(?:selected )?projects?|(?:work |professional )?experience|internships?|work history|achievements?|certifications?|awards?|summary|objective|coursework|hackathons?|interests|languages|volunt(?:eer|eering)';
+const EDUCATION_HEADINGS = /^(?:education|academics|qualifications)$/i;
+const SKILL_HEADINGS = /^(?:(?:technical )?skills|technical toolkit|technologies)$/i;
+const EXPERIENCE_HEADINGS = /^(?:(?:selected )?projects?|(?:work |professional )?experience|internships?|work history)$/i;
 
-const WEAK_PHRASES: Array<{ phrase: string; replacement: string }> = [
-  { phrase: 'responsible for', replacement: 'Led / Owned / Engineered' },
-  { phrase: 'worked on', replacement: 'Built / Developed / Implemented' },
-  { phrase: 'helped with', replacement: 'Collaborated to build / Contributed to' },
-  { phrase: 'assisted in', replacement: 'Supported delivery of / Built' },
-  { phrase: 'team player', replacement: 'Show collaboration via a team project result' },
-  { phrase: 'hardworking', replacement: 'Prove it with shipped projects & outcomes' },
-  { phrase: 'hard working', replacement: 'Prove it with shipped projects & outcomes' },
-  { phrase: 'passionate learner', replacement: 'List certifications, OSS PRs, or projects' },
-  { phrase: 'fast learner', replacement: 'Mention how quickly you shipped a new stack' },
-  { phrase: 'go-getter', replacement: 'Remove buzzword; highlight measurable initiative' },
-  { phrase: 'synergy', replacement: 'Replace with plain engineering impact' },
-  { phrase: 'duties included', replacement: 'Start bullets with action verbs + metrics' },
-  { phrase: 'tried to', replacement: 'State the concrete result you delivered' },
-];
-
-function suggestComplementarySkills(currentSkills: string[]): string[] {
-  const lowerSet = new Set(currentSkills.map((s) => s.toLowerCase()));
-  const candidates: string[] = [];
-
-  if (lowerSet.has('react') || lowerSet.has('next.js') || lowerSet.has('javascript')) {
-    candidates.push('TypeScript', 'Tailwind CSS', 'Jest', 'Vite');
-  }
-  if (lowerSet.has('node.js') || lowerSet.has('express.js') || lowerSet.has('python') || lowerSet.has('java')) {
-    candidates.push('REST APIs', 'PostgreSQL', 'Redis', 'Docker', 'CI/CD');
-  }
-  if (lowerSet.has('machine learning') || lowerSet.has('python')) {
-    candidates.push('SQL', 'Pandas', 'NumPy', 'Git', 'FastAPI');
-  }
-  // Core CS & universal engineering terms
-  candidates.push('Data Structures & Algorithms', 'Git', 'OOP', 'DBMS', 'SQL', 'Docker', 'AWS');
-
-  return Array.from(new Set(candidates)).filter((s) => !lowerSet.has(s.toLowerCase())).slice(0, 5);
+function detectedSections(text: string) {
+  const headings = [...text.matchAll(new RegExp(`^\\s{0,8}(?:#{1,6}[ \\t]+)?(${SECTION_NAMES})[ \\t]*(?::[ \\t]*|$)`, 'gim'))];
+  return headings.map((match, index) => ({
+    heading: match[1],
+    content: text.slice(match.index + match[0].length, headings[index + 1]?.index).trim(),
+  }));
 }
 
-export function auditResumeProfile(profile: UserProfile): ResumeAuditResult {
-  const fullText = [
-    profile.resumeText,
-    profile.summary,
-    profile.customAnswers.proudProject,
-    profile.skills.join(', '),
-  ]
-    .filter(Boolean)
-    .join('\n');
-  const lower = fullText.toLowerCase();
-  const rawWords = (profile.resumeText || fullText).trim().split(/\s+/).filter(Boolean);
-  const wordCount = rawWords.length;
+function sentenceSnippets(text: string) {
+  return text.replace(BULLETS, '\n')
+    .split(/\n|\s*\|\s*|(?<=[.!?])\s+(?=[A-Z])/)
+    .map((part) => part.replace(/\s+/g, ' ').trim())
+    .filter((part) => part.length >= 12 && part.length <= 240 && !EMAIL.test(part));
+}
 
-  const breakdown: Array<{ label: string; score: number; max: number }> = [];
+function rewriteContribution(line: string) {
+  // Change wording only when the replacement preserves the level of ownership.
+  if (/^worked on\s+\S/i.test(line)) return line.replace(/^worked on/i, 'Contributed to');
+  if (/^helped with\s+\S/i.test(line)) return line.replace(/^helped with/i, 'Supported');
+  if (/^assisted in\s+\S/i.test(line)) return line.replace(/^assisted in/i, 'Contributed to');
+  return undefined;
+}
+
+export function auditResumeText(resumeText: string): ResumeAuditResult {
+  const text = resumeText.replace(/\r\n?/g, '\n').trim();
+  const wordCount = text.split(/\s+/).filter(Boolean).length;
   const improvements: AuditFeedbackItem[] = [];
   const strengths: string[] = [];
+  const breakdown: ResumeAuditResult['breakdown'] = [];
 
-  // 1. Parseability, Contact & Length Hygiene (15 pts)
-  let parseScore = 0;
-  if (profile.fullName.trim()) parseScore += 2;
-  if (profile.email.trim()) parseScore += 3;
-  if (profile.phone.trim()) parseScore += 2;
-  if (profile.linkedin.trim()) parseScore += 2;
-  if (profile.github.trim()) parseScore += 2;
+  const sections = detectedSections(text);
+  const snippets = sentenceSnippets(text);
+  const education = sections.find(({ heading }) => EDUCATION_HEADINGS.test(heading));
+  const skillSection = sections.find(({ heading }) => SKILL_HEADINGS.test(heading));
+  const experience = sections.find(({ heading }) => EXPERIENCE_HEADINGS.test(heading));
+  const extraSection = sections.some(({ heading }) => /^(?:achievements?|certifications?|awards?|summary|objective|coursework|hackathons?)$/i.test(heading));
+  // Some PDF extracts collapse all lines. Treat likely labels as clues in that case.
+  const flattened = !text.includes('\n');
+  const hasEducation = Boolean(education) || (flattened && /\beducation\b/i.test(text));
+  const hasSkills = Boolean(skillSection) || (flattened && /\b(?:technical )?skills\b/i.test(text));
+  const hasExperience = Boolean(experience) || (flattened && /\b(?:projects|experience|internships|work history)\b/i.test(text));
 
-  if (!profile.email.trim() || !profile.phone.trim()) {
-    const missingContact = [!profile.email.trim() ? 'email' : '', !profile.phone.trim() ? 'phone number' : ''].filter(Boolean).join(' and ');
+  const email = text.match(EMAIL)?.[0];
+  const phone = [...(text.matchAll(new RegExp(PHONE.source, 'gm')))].map((match) => match[1])
+    .find((value) => /^\d{10,15}$/.test(value.replace(/\D/g, '')));
+  const linkedin = text.match(LINKEDIN)?.[0];
+  const github = text.match(GITHUB)?.[0];
+  const contact = [email, phone].filter(Boolean).join(' | ');
+  const contactMissing = [email ? '' : 'email address', phone ? '' : 'phone number'].filter(Boolean);
+  const matches = [email, phone, linkedin, github].filter(Boolean).length;
+  const lengthScore = wordCount >= 260 && wordCount <= 700 ? 5 : wordCount >= 140 && wordCount <= 900 ? 2 : 0;
+  breakdown.push({ label: 'Contact & length', score: matches * 2.5 + lengthScore, max: 15 });
+
+  if (contactMissing.length) {
     improvements.push({
       id: 'contact',
-      category: 'Header',
+      category: 'Contact',
       severity: 'high',
-      title: `Missing ${missingContact} in your header`,
-      remark: `Our parser could not find a valid ${missingContact} at the top of your resume. Recruiters cannot shortlist profiles they cannot quickly contact.`,
-      solution: 'Place a plain-text contact line directly below your name (avoid placing it inside PDF headers/footers or images, which ATS parsers often skip).',
-      example: `${profile.fullName || 'Your Name'} | ${profile.email || 'you@college.edu'} | ${profile.phone || '+91 98765 43210'}`,
+      title: `Check your ${contactMissing.join(' and ')}`,
+      remark: `The extracted text did not contain a recognizable ${contactMissing.join(' or ')}.`,
+      solution: 'Check the original file. Put the correct contact details near your name as selectable text.',
+      evidence: contact || undefined,
+      rewrite: contact ? `Contact
+${contact}` : undefined,
     });
+  } else {
+    strengths.push('Email address and phone number detected');
   }
 
-  if (wordCount >= 260 && wordCount <= 700) {
-    parseScore += 4;
-    strengths.push(`Ideal length (${wordCount} words)`);
-  } else if (wordCount >= 140 && wordCount <= 900) {
-    parseScore += 2;
+  if (lengthScore < 5) {
+    const brief = wordCount < 260;
     improvements.push({
       id: 'length',
       category: 'Length',
       severity: 'medium',
-      title: wordCount < 260 ? `Resume is slightly brief (${wordCount} words)` : `Resume is slightly long (${wordCount} words)`,
-      remark:
-        wordCount < 260
-          ? `Detected ${wordCount} readable words. Strong 1-page B.Tech resumes typically fall between 300–650 words so ATS has enough context.`
-          : `Detected ${wordCount} words. Recruiters spend ~7 seconds scanning — bloated text dilutes your strongest skills.`,
-      solution:
-        wordCount < 260
-          ? 'Expand 2–3 projects with 3 crisp bullets each: (1) what you built + tech stack, (2) engineering challenge/architecture, (3) measurable outcome.'
-          : 'Trim older coursework/school bullets and tighten each bullet to 1–2 lines focused on results and tech keywords.',
-    });
-  } else {
-    improvements.push({
-      id: 'length',
-      category: 'Length',
-      severity: 'high',
-      title: `Resume word count (${wordCount}) is outside ATS range`,
-      remark:
-        wordCount < 140
-          ? `Only ${wordCount} words were extracted. Your resume may lack project/experience detail (or parts may be trapped inside images/tables).`
-          : `Over ${wordCount} words found — likely pushing past 1 clean page for a student/fresher role.`,
-      solution:
-        wordCount < 140
-          ? 'Export a single-column text-based PDF containing 300–600 words across Education, Skills, and 2–3 detailed Projects.'
-          : 'Condense to 1 crisp page (300–650 words) by keeping only your top 3 projects and relevant technical skills.',
+      title: `Extracted length is ${wordCount} words`,
+      remark: brief
+        ? 'The extracted text is below the reference range used in this check. Some details may have been missed during extraction.'
+        : 'The extracted text is above the reference range used in this check.',
+      solution: brief
+        ? 'Compare the extracted text with the original. If anything important is missing, add specific details you can verify about your work.'
+        : 'Trim repeated information and keep the details most relevant to the role you want.',
     });
   }
 
-  if (!profile.linkedin.trim() || !profile.github.trim()) {
-    const missingLinks = [!profile.github.trim() ? 'GitHub' : '', !profile.linkedin.trim() ? 'LinkedIn' : ''].filter(Boolean).join(' & ');
-    improvements.push({
-      id: 'links',
-      category: 'Links',
-      severity: 'high',
-      title: `Add your ${missingLinks} link`,
-      remark: `No clickable ${missingLinks} URL was detected. Engineering recruiters verify code quality on GitHub and profile authenticity on LinkedIn before scheduling interviews.`,
-      solution: 'Include full clean URLs (not just icon images) right in your contact header and pin 2–3 strong repos with READMEs.',
-      example: 'github.com/yourhandle  |  linkedin.com/in/yourhandle',
-    });
-  } else {
-    strengths.push('Complete header with GitHub & LinkedIn');
-  }
-  breakdown.push({ label: 'ATS Parseability & Links', score: Math.min(15, parseScore), max: 15 });
+  const missing = [hasEducation ? '' : 'Education', hasSkills ? '' : 'Skills', hasExperience ? '' : 'Projects or Experience'].filter(Boolean);
+  breakdown.push({
+    label: 'Section headings',
+    score: (hasEducation ? 6 : 0) + (hasSkills ? 5 : 0) + (hasExperience ? 6 : 0) + (extraSection ? 3 : 0),
+    max: 20,
+  });
 
-  // 2. Standard ATS Section Headings (20 pts)
-  const hasEducation = /\beducation\b/i.test(lower);
-  const hasSkillsSection = /\b(technical\s+)?skills\b/i.test(lower);
-  const hasProjectsOrExp = /\b(projects?|experience|internships?|work\s+history)\b/i.test(lower);
-  const hasBonusSection = /\b(achievements?|certifications?|awards?|summary|objective|coursework|hackathons?)\b/i.test(lower);
-
-  const sectionScore =
-    (hasEducation ? 6 : 0) +
-    (hasSkillsSection ? 5 : 0) +
-    (hasProjectsOrExp ? 6 : 0) +
-    (hasBonusSection ? 3 : 0);
-
-  if (!hasEducation || !hasSkillsSection || !hasProjectsOrExp) {
-    const missing = [
-      !hasEducation ? 'Education' : '',
-      !hasSkillsSection ? 'Technical Skills' : '',
-      !hasProjectsOrExp ? 'Projects / Experience' : '',
-    ].filter(Boolean);
+  if (missing.length) {
     improvements.push({
       id: 'sections',
       category: 'Structure',
       severity: 'high',
-      title: `Missing standard ATS heading${missing.length === 1 ? '' : 's'}: ${missing.join(', ')}`,
-      remark: `Standard ATS parsers look for exact section titles to split your resume into fields. We could not detect: ${missing.join(', ')}.`,
-      solution: 'Rename creative headings (like "What I Know" or "My Journey") to standard uppercase titles on their own line.',
-      example: missing.map((m) => m.toUpperCase()).join('\n'),
+      title: `Review section labels: ${missing.join(', ')}`,
+      remark: `These labels could not be identified in the extracted text: ${missing.join(', ')}.`,
+      solution: 'Check how the headings appear in the original. Use clear labels for the sections you already have.',
     });
-  } else {
-    strengths.push('All standard ATS sections present');
+  } else if (!flattened) {
+    strengths.push('Education, skills, and project or experience headings detected');
   }
-  breakdown.push({ label: 'Standard Sections', score: sectionScore, max: 20 });
 
-  // 3. Hard Technical Skill Breadth (25 pts)
-  const detectedSkills = Array.from(new Set([...profile.skills, ...extractSkills(fullText)]));
-  const skillCount = detectedSkills.length;
-  const skillScore = Math.min(25, Math.round((skillCount / 13) * 25));
-  const suggested = suggestComplementarySkills(detectedSkills);
-
-  if (skillCount < 7) {
+  // Use the vocabulary for detection, but show only terms that occur literally in the source.
+  const skills = extractSkills(text).flatMap((skill) => {
+    const escaped = skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = text.match(new RegExp(`(?:^|[^\\w])(${escaped})(?!\\w)`, 'i'));
+    return match ? [match[1]] : [];
+  });
+  breakdown.push({ label: 'Recognized technical terms', score: Math.min(25, Math.round(skills.length / 13 * 25)), max: 25 });
+  if (skills.length < 11) {
+    const source = skillSection?.content;
     improvements.push({
-      id: 'skills-low',
-      category: 'Keywords',
-      severity: 'high',
-      title: `Low technical keyword count (${skillCount} skills detected)`,
-      remark: `ATS shortlisting filters match job-description skills directly against your resume. Only ${skillCount} recognized tech skills were found, which is low for software/CS roles.`,
-      solution: `Group 11–15 skills you genuinely know into clean categories. Based on your stack, consider adding relevant ones from: ${suggested.join(', ')}.`,
-      example: `Languages: ${detectedSkills.slice(0, 3).join(', ') || 'JavaScript, Python, SQL'} | Tools: ${suggested.slice(0, 3).join(', ')}`,
-    });
-  } else if (skillCount < 11) {
-    improvements.push({
-      id: 'skills-mid',
-      category: 'Keywords',
+      id: 'skills',
+      category: 'Skills',
       severity: 'medium',
-      title: `Expand keyword coverage (${skillCount} skills detected)`,
-      remark: `You have a good base (${skillCount} skills), but competitive internship resumes average 11–15 exact stack & CS core keywords.`,
-      solution: `Only if you've actually used them, weave complementary skills like ${suggested.join(', ')} into both your Skills list and project bullets.`,
+      title: `${skills.length} technical terms recognized`,
+      remark: skills.length
+        ? `The checker recognized these terms in the resume: ${skills.join(', ')}.`
+        : 'The checker did not recognize any terms from its technical vocabulary in the extracted text.',
+      solution: 'Check that the skills you already have are easy to find and connect them to the work where you used them.',
+      evidence: source && source.length <= 240 ? source : undefined,
+      rewrite: source && source.length <= 240 ? `Skills\n${source}` : undefined,
     });
   } else {
-    strengths.push(`Strong keyword breadth (${skillCount} skills)`);
+    strengths.push(`${skills.length} technical terms recognized`);
   }
-  breakdown.push({ label: 'Hard Skills & Keywords', score: skillScore, max: 25 });
 
-  // 4. Quantified Impact & Metrics (20 pts)
-  const metricMatches =
-    fullText.match(
-      /\b\d+(?:\.\d+)?(?:\s*%|\+|x\b|k\b|m\b|ms\b|s\b| users| students| downloads| requests| customers| repos| stars| hrs| hours| days)/gi
-    ) ?? [];
-  const metricsCount = metricMatches.length;
-  const impactScore =
-    metricsCount >= 5 ? 20 : metricsCount === 4 ? 17 : metricsCount === 3 ? 14 : metricsCount === 2 ? 10 : metricsCount === 1 ? 6 : 2;
-
+  const metrics = text.match(METRICS) ?? [];
+  const metricsCount = metrics.length;
+  const impactPoints = [2, 6, 10, 14, 17, 20];
+  breakdown.push({ label: 'Numbers & measures', score: impactPoints[Math.min(metricsCount, 5)], max: 20 });
   if (metricsCount < 3) {
+    const evidence = snippets.find((part) => part.match(METRICS));
     improvements.push({
       id: 'metrics',
       category: 'Impact',
-      severity: 'high',
-      title: metricsCount === 0 ? 'No measurable results or numbers found' : `Only ${metricsCount} quantified metric${metricsCount === 1 ? '' : 's'} found`,
-      remark: `Your bullets describe tasks without showing scale or outcome. ATS platforms like Resume Worded score measurable impact heavily because numbers prove real engineering value.`,
-      solution: 'Apply the X-Y-Z formula: "Accomplished [X] as measured by [Y], by doing [Z]" — use users, latency (ms), % speedup, test coverage, or API endpoints.',
-      example: 'Before: Built a fast backend API.\nAfter: Engineered a Node.js REST API serving 400+ students, cutting p95 latency by 38% via SQL indexing.',
+      severity: 'medium',
+      title: metricsCount ? `Review ${metricsCount} detected measure${metricsCount === 1 ? '' : 's'}` : 'Review how you describe results',
+      remark: metricsCount
+        ? `Recognized measures in the resume: ${metrics.join(', ')}. Check whether they are tied to a result.`
+        : 'The extracted text did not contain an outcome in a number format this checker recognizes.',
+      solution: 'Explain the outcome in your own words. Add a number only if you can verify it.',
+      evidence,
     });
   } else {
-    strengths.push(`${metricsCount} quantified impact metrics`);
+    strengths.push(`${metricsCount} number or measure references detected`);
   }
-  breakdown.push({ label: 'Quantified Impact', score: impactScore, max: 20 });
 
-  // 5. Action Verbs & Weak-Phrase Penalty (10 pts)
-  const strongVerbHits = STRONG_VERBS.filter((v) => new RegExp(`\\b${v}\\b`, 'i').test(lower));
-  const weakMatches = WEAK_PHRASES.filter((w) => lower.includes(w.phrase));
-  const weakPhrasesFound = weakMatches.map((w) => w.phrase);
-  const rawVerbScore = Math.min(10, strongVerbHits.length * 2) - weakMatches.length * 2.5;
-  const verbScore = Math.max(0, Math.min(10, Math.round(rawVerbScore)));
+  const strongVerbs = new Set((text.match(STRONG_VERBS) ?? []).map((verb) => verb.toLowerCase()));
+  const weakPhrasesFound = [...new Set((text.match(WEAK_PHRASES) ?? []).map((phrase) => phrase.toLowerCase()))];
+  const verbScore = Math.min(10, Math.max(0, Math.min(10, strongVerbs.size * 2) - weakPhrasesFound.length * 2));
+  breakdown.push({ label: 'Action wording', score: verbScore, max: 10 });
 
-  if (weakMatches.length > 0) {
-    const swaps = weakMatches
-      .slice(0, 3)
-      .map((w) => `"${w.phrase}" → ${w.replacement}`)
-      .join(' | ');
+  if (weakPhrasesFound.length) {
+    const evidence = snippets.find((part) => rewriteContribution(part)) ??
+      snippets.find((part) => part.match(WEAK_PHRASES));
     improvements.push({
       id: 'weak-phrases',
       category: 'Writing',
-      severity: 'high',
-      title: `Remove ${weakMatches.length} weak phrase${weakMatches.length === 1 ? '' : 's'}: "${weakPhrasesFound.slice(0, 3).join('", "')}"`,
-      remark: `Passive or cliché wording weakens credibility and wastes valuable ATS real estate. Detected: ${weakPhrasesFound.join(', ')}.`,
-      solution: `Swap each phrase directly with concrete engineering ownership: ${swaps}.`,
-      example: 'Instead of "Worked on a React app" → "Built a responsive React + TypeScript app with 12 reusable components."',
+      severity: 'medium',
+      title: 'Make your contribution clearer',
+      remark: `General phrases found in the resume: ${weakPhrasesFound.map((phrase) => `“${phrase}”`).join(', ')}.`,
+      solution: 'Describe your own contribution as specifically as the evidence allows. Keep the original scope of your role.',
+      evidence,
+      rewrite: evidence ? rewriteContribution(evidence) : undefined,
     });
-  } else if (strongVerbHits.length < 4) {
+  } else if (strongVerbs.size < 4 && experience?.content) {
     improvements.push({
       id: 'verbs',
       category: 'Writing',
       severity: 'medium',
-      title: `Use stronger verbs to open your bullets (${strongVerbHits.length} found)`,
-      remark: `Only ${strongVerbHits.length} strong action verb${strongVerbHits.length === 1 ? '' : 's'} appeared in your text. Varied action verbs make achievements stand out quickly.`,
-      solution: 'Open every bullet with a sharp past-tense verb and avoid repeating the same word twice in a row.',
-      example: 'Built · Engineered · Optimized · Automated · Deployed · Reduced · Scaled · Led',
+      title: 'Clarify what you did',
+      remark: `The checker recognized ${strongVerbs.size} distinct action verbs in the extracted text.`,
+      solution: 'Where a description is unclear, start with an action you actually took and name the work it relates to.',
+      evidence: sentenceSnippets(experience.content)[0],
     });
-  } else {
-    strengths.push('Strong, crisp action verbs (no clichés)');
   }
-  breakdown.push({ label: 'Action Verbs & Tone', score: verbScore, max: 10 });
 
-  // 6. Dates, Education & Completeness (10 pts)
-  const hasDates = /\b(20\d{2})\b/.test(fullText);
-  const eduScore =
-    (profile.college.trim() ? 3 : 0) +
-    (profile.degree.trim() ? 2 : 0) +
-    (profile.cgpa.trim() ? 2 : 0) +
-    (hasDates ? 3 : 0);
-
-  if (!profile.cgpa.trim() || !hasDates || !profile.college.trim()) {
-    const missingEdu = [
-      !profile.college.trim() ? 'college name' : '',
-      !hasDates ? 'graduation/project dates' : '',
-      !profile.cgpa.trim() ? 'CGPA/GPA' : '',
-    ].filter(Boolean);
+  const academicText = education?.content || (flattened ? text : '');
+  const hasYear = /\b(?:19|20)\d{2}\b/.test(academicText);
+  const hasDegree = /\b(?:b\.?\s?tech|m\.?\s?tech|b\.?\s?sc|m\.?\s?sc|bca|mca|bba|mba|bachelor|master|diploma|ph\.?d)\b/i.test(academicText);
+  const hasInstitution = /\b(?:college|university|institute|school|iit|nit|iiit)\b/i.test(academicText);
+  const hasGrade = /\b(?:cgpa|gpa)\s*[:=-]?\s*\d/i.test(academicText);
+  breakdown.push({
+    label: 'Education details',
+    score: (hasInstitution ? 3 : 0) + (hasDegree ? 2 : 0) + (hasYear ? 3 : 0) + (hasGrade ? 2 : 0),
+    max: 10,
+  });
+  const academicMissing = [hasInstitution ? '' : 'institution name', hasDegree ? '' : 'degree', hasYear ? '' : 'year', hasGrade ? '' : 'CGPA/GPA'].filter(Boolean);
+  if (hasEducation && academicMissing.length) {
     improvements.push({
-      id: 'dates-edu',
+      id: 'education',
       category: 'Education',
       severity: 'medium',
-      title: `Add missing academic info: ${missingEdu.join(', ')}`,
-      remark: `Campus and internship screeners frequently filter by passing year and CGPA. Missing ${missingEdu.join(' and ')} can hide your resume from eligible shortlists.`,
-      solution: 'Format your Education block cleanly on 2 lines with consistent year ranges (YYYY – YYYY) and your current CGPA scale.',
-      example: `${profile.college || 'University Name'} | ${profile.degree || 'B.Tech'} in ${profile.branch || 'Computer Science'}\n2024 – ${profile.graduationYear || '2027'} | CGPA: ${profile.cgpa || '8.5 / 10'}`,
+      title: 'Review your education details',
+      remark: `Could not identify: ${academicMissing.join(', ')}.`,
+      solution: 'Check the original education section. Add only details that apply to you, using your actual degree and dates.',
+      evidence: education?.content && education.content.length <= 240 ? education.content : undefined,
+      rewrite: education?.content && education.content.length <= 240 ? `Education\n${education.content}` : undefined,
     });
   }
-  breakdown.push({ label: 'Dates & Academics', score: eduScore, max: 10 });
 
-  const totalScore = Math.max(0, Math.min(100, breakdown.reduce((sum, b) => sum + b.score, 0)));
-  const grade: ResumeAuditResult['grade'] =
-    totalScore >= 85
-      ? 'Excellent'
-      : totalScore >= 72
-      ? 'Strong'
-      : totalScore >= 58
-      ? 'Average'
-      : totalScore >= 42
-      ? 'Needs Work'
-      : 'Weak';
-
-  return {
-    score: totalScore,
-    grade,
-    wordCount,
-    metricsCount,
-    weakPhrasesFound,
-    breakdown,
-    improvements: improvements.sort((a, b) => (a.severity === 'high' ? -1 : b.severity === 'high' ? 1 : 0)),
-    strengths,
-  };
+  const score = Math.round(breakdown.reduce((sum, category) => sum + category.score, 0));
+  const grade = score >= 85 ? 'Excellent' : score >= 72 ? 'Strong' : score >= 58 ? 'Average' : score >= 42 ? 'Needs Work' : 'Weak';
+  return { score, grade, wordCount, metricsCount, weakPhrasesFound, breakdown, improvements, strengths };
 }

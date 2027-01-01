@@ -25,13 +25,13 @@ const PLANS: Array<{
     name: 'Free',
     price: '₹0',
     period: 'forever',
-    tagline: 'Try Karyaply with daily limits before upgrading.',
+    tagline: 'Get started with resume review and job discovery.',
     features: [
       'View & apply to 5 matched openings',
       '3 ATS score checks per day',
       '3 resume uploads per day',
-      'Basic Remark & Solution feedback',
-      'Up to 15 tracked applications',
+      'Resume feedback',
+      'Application tracker',
       'Local-first privacy & PDF validation',
     ],
     cta: 'Continue Free',
@@ -42,18 +42,15 @@ const PLANS: Array<{
     name: 'Pro Monthly',
     price: '₹99',
     period: '/ month',
-    badge: 'Most Flexible',
-    tagline: 'Unlimited power for active internship & placement hunting.',
+    badge: 'Preview',
+    tagline: 'Preview uncapped matching and resume checks.',
     features: [
       'All matched openings unlocked to apply',
       'Unlimited ATS score checks every day',
       'Unlimited resume uploads',
       'Full Remark, Solution & copyable rewrites',
-      'AI Answer & Cover Letter Studio',
-      'Unlimited Kanban tracker + CSV export',
-      'Multi-device cloud sync',
     ],
-    cta: 'Choose ₹99 / mo',
+    cta: 'Preview monthly plan',
     highlight: false,
   },
   {
@@ -61,7 +58,7 @@ const PLANS: Array<{
     name: 'Pro 2 Months',
     price: '₹149',
     period: '/ 2 months',
-    badge: 'Best Value',
+    badge: 'Preview',
     savings: 'Save ₹49 (₹74.5/mo)',
     tagline: 'Same unlimited Pro benefits for 2 full months at a discount.',
     features: [
@@ -69,27 +66,22 @@ const PLANS: Array<{
       '2 full months validity (25% off)',
       'All matched openings unlocked',
       'Unlimited ATS checks & resume uploads',
-      'Priority Direct Partner / Campus drives',
-      'Early access to new AI tools & templates',
     ],
-    cta: 'Choose ₹149 / 2 mo',
+    cta: 'Preview two-month plan',
     highlight: true,
   },
 ];
 
 export function PricingSection({ currentPlan, onStartFree, onSelectPlan }: PricingProps) {
   return (
-    <section id="plans" className="bg-[#f5f5f7] px-5 py-24 sm:px-6">
+    <section id="plans" className="scroll-mt-16 border-y border-slate-200 bg-[#f5f8fc] px-5 py-14 sm:px-8 sm:py-20">
       <div className="mx-auto max-w-[1040px]">
         <div className="mx-auto max-w-[600px] text-center">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#0071e3]">
-            Plans
-          </p>
           <h2 className="mt-2 font-display text-[32px] font-bold leading-[1.08] tracking-[-0.035em] text-[#1d1d1f] sm:text-[42px]">
-            Simple student pricing.
+            Free and Pro plans
           </h2>
           <p className="mt-3 text-[15.5px] leading-[1.6] text-[#6e6e73]">
-            Start free with daily limits. Upgrade anytime for unlimited openings, ATS checks, and resume uploads. Razorpay checkout coming soon.
+            Start on Free or try Pro features in preview. Paid checkout is unavailable.
           </p>
         </div>
 
@@ -153,7 +145,7 @@ export function PricingSection({ currentPlan, onStartFree, onSelectPlan }: Prici
                     if (plan.id === 'free') onStartFree();
                     else onSelectPlan(plan.id);
                   }}
-                  className={`btn-sheen mt-7 w-full rounded-full py-2.5 text-[13px] font-semibold transition active:scale-[0.98] ${
+                  className={`mt-7 min-h-11 w-full rounded-xl py-2.5 text-[13px] font-semibold transition active:scale-[0.98] ${
                     isCurrent
                       ? 'bg-emerald-50 text-emerald-700'
                       : plan.highlight

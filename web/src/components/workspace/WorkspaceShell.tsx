@@ -9,7 +9,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { RankedJob } from '../../data/jobsCatalog';
-import type { PlatformOption } from '../../lib/platform';
 import type { PlanTier } from '../../lib/storage';
 import type { ApplicationRecord, ApplicationStatus, UserProfile, WebSettings } from '../../types/app';
 import UserProfileMenu from '../UserProfileMenu';
@@ -33,7 +32,6 @@ interface Props {
   onDeleteApplication: (id: string) => Promise<void>;
   onSyncComplete: (profile: UserProfile, apps: ApplicationRecord[]) => void;
   onBackToLanding: () => void;
-  onDownloadPlatform: (platform: PlatformOption) => void;
   onOpenPro: (message?: string) => void;
   onApplyJob: (job: RankedJob) => void;
   onSignOut: () => void;
@@ -59,7 +57,6 @@ export default function WorkspaceShell({
   onDeleteApplication,
   onSyncComplete,
   onBackToLanding,
-  onDownloadPlatform,
   onOpenPro,
   onApplyJob,
   onSignOut,
@@ -67,23 +64,23 @@ export default function WorkspaceShell({
   const [activeTab, setActiveTab] = useState<ShellTab>('overview');
 
   return (
-    <div className="min-h-screen bg-[#fbfbfd] text-[#1d1d1f]">
-      <header className="glass-nav sticky top-0 z-30 border-b border-black/[0.06]">
+    <div className="min-h-screen bg-[#f5f8fc] text-slate-950">
+      <header className="glass-nav sticky top-0 z-30 border-b border-slate-200">
         <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onBackToLanding}
-              className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1.5 text-[12px] font-medium text-[#424245] transition hover:text-[#1d1d1f]"
+              className="k-secondary px-2.5 py-1 text-xs sm:px-3.5"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              About
+              Home
             </button>
-            <div className="hidden items-center gap-2 sm:flex">
-              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-b from-[#0a84ff] to-[#005ecb] text-white">
+            <div className="flex items-center gap-2">
+              <span className="hidden h-7 w-7 items-center justify-center rounded-lg bg-blue-700 text-white sm:flex">
                 <Sparkles className="h-3.5 w-3.5" />
               </span>
-              <span className="font-display text-[15px] font-bold tracking-[-0.02em]">Karyaply Dashboard</span>
+              <span className="font-display text-[15px] font-bold tracking-[-0.02em]">Karyaply</span>
             </div>
           </div>
 
@@ -93,7 +90,7 @@ export default function WorkspaceShell({
               onClick={() => onOpenPro()}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold transition ${
                 planTier === 'free'
-                  ? 'bg-[#1d1d1f] text-white hover:bg-black/80'
+                  ? 'bg-blue-700 text-white hover:bg-blue-800'
                   : 'bg-[#0071e3]/10 text-[#0071e3]'
               }`}
             >
@@ -102,7 +99,7 @@ export default function WorkspaceShell({
                 ? 'Pro (₹149/2mo)'
                 : planTier === 'pro_99'
                 ? 'Pro (₹99/mo)'
-                : 'Upgrade'}
+                : 'Pro preview'}
             </button>
             <span
               className={`hidden items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-medium sm:inline-flex ${
@@ -127,8 +124,8 @@ export default function WorkspaceShell({
       </header>
 
       <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-6 lg:grid-cols-[230px_minmax(0,1fr)]">
-        <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
-          <nav aria-label="Dashboard" className="flex gap-1.5 overflow-x-auto pb-2 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
+        <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start lg:rounded-2xl lg:border lg:border-slate-200 lg:bg-white lg:p-3">
+          <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1.5 lg:flex-col lg:overflow-visible lg:border-0 lg:p-0">
             {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
               const active = activeTab === id;
               return (
@@ -139,7 +136,7 @@ export default function WorkspaceShell({
                   onClick={() => setActiveTab(id)}
                   className={`inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2 lg:min-h-0 text-[13px] font-medium transition ${
                     active
-                      ? 'bg-[#0071e3]/[0.09] font-semibold text-[#0071e3]'
+                      ? 'bg-blue-50 font-semibold text-blue-800'
                       : 'text-[#424245] hover:bg-black/[0.035] hover:text-[#1d1d1f]'
                   }`}
                 >
@@ -223,7 +220,6 @@ export default function WorkspaceShell({
               applications={applications}
               onSaveSettings={onSaveSettings}
               onSyncComplete={onSyncComplete}
-              onDownloadPlatform={onDownloadPlatform}
             />
           )}
         </main>

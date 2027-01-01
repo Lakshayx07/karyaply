@@ -44,7 +44,7 @@ export default function MatchedJobsView({ profile, applications, planTier, onApp
       <div>
         <h1 className="font-display text-[25px] font-bold leading-tight text-[#1d1d1f] sm:text-[34px]">Matched Jobs</h1>
         <p className="mt-1 text-[14.5px] text-[#6e6e73]">
-          {hasResume ? 'Find live internships and fresher roles matched to your skills.' : 'Upload a résumé in Resume Studio to rank live openings by your skills.'}
+          {hasResume ? 'Find live internships and fresher roles matched to your skills.' : 'Upload a resume in Resume Studio to rank live openings by your skills.'}
         </p>
       </div>
       {hasResume && (
