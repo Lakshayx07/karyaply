@@ -126,7 +126,7 @@ export default function OverviewView({ profile, applications, isSynced, onNaviga
             </h2>
             <div className="mt-4 space-y-2.5">
               {[
-                { tab: 'jobs' as const, title: 'Browse Matched Jobs', desc: 'Real companies sorted by resume overlap', icon: Compass },
+                { tab: 'jobs' as const, title: 'Browse Matched Jobs', desc: 'Live internships and fresher roles in India', icon: Compass },
                 { tab: 'resume' as const, title: 'Update Resume Profile', desc: 'Upload PDF/TXT & auto-parse skills', icon: FileText },
                 { tab: 'extension' as const, title: 'Pair Autofill Extension', desc: '1-click fill on LinkedIn / Workday', icon: Puzzle },
               ].map(({ tab, title, desc, icon: Icon }) => (
