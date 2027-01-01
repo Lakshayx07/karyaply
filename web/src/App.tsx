@@ -273,11 +273,7 @@ export default function App() {
         onSignOut={handleSignOut}
       />
 
-      <LandingHero
-        onStart={scrollToStart}
-        returningUser={hasOnboarded}
-        onOpenDashboard={openDashboard}
-      />
+      <LandingHero onStart={scrollToStart} />
 
       <OnboardingFlow
         initialProfile={profile}
