@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Cloud, Download, Laptop, Loader2, LogOut, Monitor, Puzzle, RefreshCw, ShieldCheck, Terminal } from 'lucide-react';
+import { Cloud, Download, Loader2, LogOut, Puzzle, RefreshCw, ShieldCheck } from 'lucide-react';
 import { apiLogin, apiPullProfile, apiPushProfile, apiRegister, apiSyncApplications, checkApiHealth } from '../../lib/api';
-import { PLATFORM_OPTIONS, type PlatformOption } from '../../lib/platform';
 import type { ApplicationRecord, UserProfile, WebSettings } from '../../types/app';
 
 interface Props {
@@ -10,7 +9,6 @@ interface Props {
   applications: ApplicationRecord[];
   onSaveSettings: (next: WebSettings) => void;
   onSyncComplete: (profile: UserProfile, apps: ApplicationRecord[]) => void;
-  onDownloadPlatform: (platform: PlatformOption) => void;
 }
 
 export default function ExtensionView({
@@ -19,7 +17,6 @@ export default function ExtensionView({
   applications,
   onSaveSettings,
   onSyncComplete,
-  onDownloadPlatform,
 }: Props) {
   const [draft, setDraft] = useState<WebSettings>(settings);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
@@ -87,58 +84,40 @@ export default function ExtensionView({
   return (
     <div className="space-y-6 animate-fade-up">
       <div>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#0071e3]">
-          Hybrid Sync &amp; Autofill
-        </p>
-        <h1 className="mt-1 font-display text-[28px] font-bold tracking-[-0.03em] text-[#1d1d1f] sm:text-[34px]">
-          Connect the companion extension.
-        </h1>
-        <p className="mt-1 max-w-[680px] text-[14.5px] text-[#6e6e73]">
-          Because browsers restrict cross-site DOM access (Same-Origin Policy), this web app handles your resume, ATS match, AI drafts, and tracker — while the tiny Chrome extension bridges 1-click autofill onto Workday, LinkedIn, Greenhouse, and Internshala.
+        <h1 className="font-display text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Extension &amp; sync</h1>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+          Use the Chrome extension to fill in common fields on supported application forms.
         </p>
       </div>
 
-      {/* Download companion extension cards */}
-      <div className="grid gap-4 md:grid-cols-3">
-        {PLATFORM_OPTIONS.map((option) => {
-          const Icon = option.id === 'windows' ? Monitor : option.id === 'linux' ? Terminal : Laptop;
-          return (
-            <div key={option.id} className="card-lift flex flex-col justify-between rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.025)]">
-              <div>
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f5f5f7] text-[#0071e3]">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <p className="font-display text-[17px] font-bold text-[#1d1d1f]">{option.name}</p>
-                    <p className="text-[11.5px] text-[#6e6e73]">{option.subtitle}</p>
-                  </div>
-                </div>
-                <p className="mt-3 text-[12px] text-[#6e6e73]">{option.browsers}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onDownloadPlatform(option)}
-                className="btn-sheen mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1d1d1f] py-2.5 text-[12.5px] font-semibold text-white transition hover:bg-black/80"
-              >
-                <Download className="h-3.5 w-3.5" />
-                {option.shortLabel}
-              </button>
-            </div>
-          );
-        })}
-      </div>
+      <section aria-labelledby="extension-setup" className="k-panel p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 id="extension-setup" className="font-display text-lg font-bold text-slate-950">Install the Chrome extension</h2>
+            <p className="mt-1 text-sm text-slate-600">Install the extension on a desktop browser.</p>
+          </div>
+          <a href="/downloads/Karyaply-Extension-v1.0.zip" download className="k-primary">
+            <Download className="h-4 w-4" aria-hidden="true" /> Download extension
+          </a>
+        </div>
+        <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-slate-700">
+          <li>Download and unzip the extension.</li>
+          <li>In Chrome, open <code className="break-all text-xs font-semibold">chrome://extensions</code> and turn on Developer mode.</li>
+          <li>Choose <strong>Load unpacked</strong> and select the folder containing <code className="text-xs">manifest.json</code>.</li>
+        </ol>
+      </section>
 
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Cloud Sync */}
         <div className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.025)] space-y-4">
           <div className="flex items-center gap-2.5">
             <Cloud className="h-5 w-5 text-[#0071e3]" />
-            <h2 className="font-display text-[18px] font-bold text-[#1d1d1f]">Cloud Sync Account</h2>
+            <h2 className="font-display text-[18px] font-bold text-[#1d1d1f]">Sync your profile</h2>
           </div>
 
           <input
             className="w-full rounded-xl border border-black/10 bg-[#fbfbfd] px-3.5 py-2.5 font-mono text-[12.5px] focus:border-[#0071e3] focus:outline-none"
+            aria-label="Sync server URL"
             value={draft.apiBaseUrl}
             onChange={(e) => setDraft((p) => ({ ...p, apiBaseUrl: e.target.value }))}
             placeholder="http://localhost:4000"
@@ -167,7 +146,7 @@ export default function ExtensionView({
                 className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0071e3] py-2.5 text-[13px] font-semibold text-white"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                Sync Now with Extension Backend
+                Sync now
               </button>
               {draft.lastSyncedAt && (
                 <p className="text-center text-[11px] text-[#86868b]">
@@ -212,7 +191,7 @@ export default function ExtensionView({
         <div className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.025)] space-y-4">
           <div className="flex items-center gap-2.5">
             <ShieldCheck className="h-5 w-5 text-[#0071e3]" />
-            <h2 className="font-display text-[18px] font-bold text-[#1d1d1f]">AI Provider (Optional BYOK)</h2>
+            <h2 className="font-display text-[18px] font-bold text-[#1d1d1f]">Advanced settings</h2>
           </div>
           <p className="text-[13px] text-[#6e6e73]">
             Your API key stays strictly inside your browser storage and is never persisted on the server.

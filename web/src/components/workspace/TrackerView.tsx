@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, ExternalLink, LayoutGrid, List, Plus, Search, Trash2, X } from 'lucide-react';
 import {
   STATUS_META,
@@ -23,6 +23,19 @@ export default function TrackerView({ applications, onAdd, onUpdateStatus, onDel
   const [location, setLocation] = useState('');
   const [url, setUrl] = useState('');
   const [status, setStatus] = useState<ApplicationStatus>('applied');
+  const addDialog = useRef<HTMLDialogElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const dialog = addDialog.current;
+    if (showAdd && dialog && !dialog.open) dialog.showModal();
+  }, [showAdd]);
+
+  function closeAdd() {
+    addDialog.current?.close();
+    setShowAdd(false);
+    addButton.current?.focus();
+  }
 
   const filtered = applications.filter((a) => {
     if (!query.trim()) return true;
@@ -46,7 +59,7 @@ export default function TrackerView({ applications, onAdd, onUpdateStatus, onDel
     setRole('');
     setLocation('');
     setUrl('');
-    setShowAdd(false);
+    closeAdd();
   }
 
   function exportCsv() {
@@ -65,11 +78,8 @@ export default function TrackerView({ applications, onAdd, onUpdateStatus, onDel
     <div className="space-y-6 animate-fade-up">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#0071e3]">
-            Application Tracker
-          </p>
           <h1 className="mt-1 font-display text-[28px] font-bold tracking-[-0.03em] text-[#1d1d1f] sm:text-[34px]">
-            Every opportunity in one place.
+            Job tracker
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -77,37 +87,41 @@ export default function TrackerView({ applications, onAdd, onUpdateStatus, onDel
             type="button"
             onClick={exportCsv}
             disabled={applications.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-4 py-2 text-[12.5px] font-medium text-[#1d1d1f] transition hover:bg-[#f5f5f7] disabled:opacity-50"
+            className="k-secondary disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
             Export CSV
           </button>
           <button
             type="button"
+            ref={addButton}
             onClick={() => setShowAdd(true)}
-            className="btn-sheen inline-flex items-center gap-1.5 rounded-full bg-[#0071e3] px-4 py-2 text-[12.5px] font-semibold text-white transition hover:bg-[#0077ed]"
+            className="k-primary"
           >
             <Plus className="h-4 w-4" />
-            Add Job
+            Add application
           </button>
         </div>
       </div>
 
       {/* Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[220px] max-w-[340px]">
+        <div className="relative min-w-0 flex-1 sm:max-w-[340px]">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868b]" />
           <input
-            className="w-full rounded-full border border-black/10 bg-white py-2 pl-10 pr-4 text-[13px] focus:border-[#0071e3] focus:outline-none"
+            type="search"
+            aria-label="Search applications"
+            className="min-h-11 w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-4 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 sm:text-sm"
             placeholder="Search company or role…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
 
-        <div className="inline-flex rounded-full bg-[#f5f5f7] p-1">
+        <div className="hidden rounded-xl border border-slate-200 bg-white p-1 md:inline-flex">
           <button
             type="button"
+            aria-pressed={viewMode === 'board'}
             onClick={() => setViewMode('board')}
             className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition ${
               viewMode === 'board' ? 'bg-white text-[#1d1d1f] shadow-sm' : 'text-[#6e6e73]'
@@ -118,6 +132,7 @@ export default function TrackerView({ applications, onAdd, onUpdateStatus, onDel
           </button>
           <button
             type="button"
+            aria-pressed={viewMode === 'table'}
             onClick={() => setViewMode('table')}
             className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition ${
               viewMode === 'table' ? 'bg-white text-[#1d1d1f] shadow-sm' : 'text-[#6e6e73]'
@@ -129,16 +144,21 @@ export default function TrackerView({ applications, onAdd, onUpdateStatus, onDel
         </div>
       </div>
 
-      {/* Kanban Board */}
-      {viewMode === 'board' ? (
-        <div className="grid gap-4 overflow-x-auto pb-2 md:grid-cols-2 xl:grid-cols-3">
+      {filtered.length === 0 ? (
+        <div className="k-panel p-5 sm:p-7">
+          <p className="font-display text-lg font-bold text-slate-950">{applications.length ? 'No matching applications' : 'Your tracker is empty'}</p>
+          <p className="mt-1 text-sm text-slate-600">{applications.length ? 'Try a different company, role, or city.' : 'Use Add application to start tracking a role.'}</p>
+        </div>
+      ) : (
+        <>
+        <div className={`grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3 ${viewMode === 'table' ? 'md:hidden' : ''}`}>
           {STATUS_ORDER.map((colStatus) => {
             const meta = STATUS_META[colStatus];
             const items = filtered.filter((a) => a.status === colStatus);
             return (
               <div
                 key={colStatus}
-                className="flex min-h-[200px] flex-col rounded-3xl border border-black/[0.05] bg-[#f5f5f7]/80 p-4"
+                className={`min-w-0 flex-col rounded-2xl border border-slate-200 bg-slate-100/70 p-3 sm:p-4 md:min-h-[200px] ${items.length ? 'flex' : 'hidden md:flex'}`}
               >
                 <div className="mb-3 flex items-center justify-between px-1">
                   <span className="inline-flex items-center gap-2 font-display text-[13.5px] font-bold text-[#1d1d1f]">
@@ -175,9 +195,10 @@ export default function TrackerView({ applications, onAdd, onUpdateStatus, onDel
 
                       <div className="mt-3 flex items-center justify-between gap-2 pt-2 border-t border-black/[0.04]">
                         <select
+                          aria-label={`Status for ${app.role}`}
                           value={app.status}
                           onChange={(e) => onUpdateStatus(app.id, e.target.value as ApplicationStatus)}
-                          className={`rounded-full border-0 px-2.5 py-0.5 text-[11px] font-semibold focus:outline-none ${meta.badge}`}
+                          className={`min-h-11 rounded-lg border-0 px-2.5 py-0.5 text-sm font-semibold md:min-h-8 ${meta.badge}`}
                         >
                           {STATUS_ORDER.map((s) => (
                             <option key={s} value={s}>{STATUS_META[s].label}</option>
@@ -208,9 +229,8 @@ export default function TrackerView({ applications, onAdd, onUpdateStatus, onDel
             );
           })}
         </div>
-      ) : (
-        /* Table View */
-        <div className="overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.025)]">
+      {viewMode === 'table' && (
+        <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white md:block">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px]">
               <thead className="border-b border-black/[0.06] bg-[#f5f5f7]/70 text-[11.5px] font-semibold uppercase tracking-wide text-[#6e6e73]">
@@ -264,42 +284,48 @@ export default function TrackerView({ applications, onAdd, onUpdateStatus, onDel
           </div>
         </div>
       )}
+        </>
+      )}
 
-      {/* Add Modal */}
       {showAdd && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm"
-          onClick={() => setShowAdd(false)}
+        <dialog
+          ref={addDialog}
+          aria-labelledby="tracker-add-title"
+          onCancel={(event) => { event.preventDefault(); closeAdd(); }}
+          className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[440px] overflow-auto rounded-2xl bg-white p-0 shadow-xl backdrop:bg-slate-950/50"
         >
-          <form
-            onSubmit={submit}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[440px] animate-pop-in space-y-4 rounded-[28px] bg-white p-7 shadow-[0_32px_80px_rgba(0,0,0,0.2)]"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-[20px] font-bold text-[#1d1d1f]">Add Application</h3>
-              <button type="button" onClick={() => setShowAdd(false)} className="rounded-full p-1 text-[#86868b] hover:bg-[#f5f5f7]">
-                <X className="h-4 w-4" />
+          <form onSubmit={submit} className="space-y-3 p-4 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="tracker-add-title" className="font-display text-xl font-bold text-slate-950">Add application</h2>
+              <button type="button" aria-label="Close add application" onClick={closeAdd} className="grid h-11 w-11 place-items-center rounded-lg text-slate-600 hover:bg-slate-100">
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-            <input className="w-full rounded-xl border border-black/10 px-3.5 py-2.5 text-[13.5px] focus:border-[#0071e3] focus:outline-none" placeholder="Company *" value={company} onChange={(e) => setCompany(e.target.value)} required />
-            <input className="w-full rounded-xl border border-black/10 px-3.5 py-2.5 text-[13.5px] focus:border-[#0071e3] focus:outline-none" placeholder="Role title *" value={role} onChange={(e) => setRole(e.target.value)} required />
-            <input className="w-full rounded-xl border border-black/10 px-3.5 py-2.5 text-[13.5px] focus:border-[#0071e3] focus:outline-none" placeholder="Location (optional)" value={location} onChange={(e) => setLocation(e.target.value)} />
-            <input className="w-full rounded-xl border border-black/10 px-3.5 py-2.5 text-[13.5px] focus:border-[#0071e3] focus:outline-none" placeholder="Job URL (optional)" value={url} onChange={(e) => setUrl(e.target.value)} />
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as ApplicationStatus)}
-              className="w-full rounded-xl border border-black/10 px-3.5 py-2.5 text-[13.5px] focus:border-[#0071e3] focus:outline-none"
-            >
-              {STATUS_ORDER.map((s) => (
-                <option key={s} value={s}>{STATUS_META[s].label}</option>
-              ))}
-            </select>
-            <button type="submit" className="btn-sheen w-full rounded-full bg-[#0071e3] py-2.5 text-[13.5px] font-semibold text-white">
-              Save Application
-            </button>
+            <label className="block space-y-1 text-sm font-medium text-slate-800">
+              Company
+              <input autoFocus className="min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base" value={company} onChange={(event) => setCompany(event.target.value)} required />
+            </label>
+            <label className="block space-y-1 text-sm font-medium text-slate-800">
+              Role title
+              <input className="min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base" value={role} onChange={(event) => setRole(event.target.value)} required />
+            </label>
+            <label className="block space-y-1 text-sm font-medium text-slate-800">
+              Location (optional)
+              <input className="min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base" value={location} onChange={(event) => setLocation(event.target.value)} />
+            </label>
+            <label className="block space-y-1 text-sm font-medium text-slate-800">
+              Job link (optional)
+              <input type="url" className="min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base" value={url} onChange={(event) => setUrl(event.target.value)} />
+            </label>
+            <label className="block space-y-1 text-sm font-medium text-slate-800">
+              Status
+              <select value={status} onChange={(event) => setStatus(event.target.value as ApplicationStatus)} className="min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base">
+                {STATUS_ORDER.map((key) => <option key={key} value={key}>{STATUS_META[key].label}</option>)}
+              </select>
+            </label>
+            <button type="submit" className="k-primary w-full">Save application</button>
           </form>
-        </div>
+        </dialog>
       )}
     </div>
   );

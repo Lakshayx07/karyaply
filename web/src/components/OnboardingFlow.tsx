@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -47,9 +47,9 @@ interface Props {
 }
 
 const STEP_META = [
-  { id: 1, label: 'Upload Resume' },
-  { id: 2, label: 'Fetch Details' },
-  { id: 3, label: 'ATS Score & Feedback' },
+  { id: 1, label: 'Upload' },
+  { id: 2, label: 'Review profile' },
+  { id: 3, label: 'ATS feedback' },
   { id: 4, label: 'Matched Jobs' },
 ] as const;
 
@@ -72,6 +72,9 @@ export default function OnboardingFlow({
   const [copiedId, setCopiedId] = useState('');
   const [justUploaded, setJustUploaded] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const previousStep = useRef(1);
+  const lastAtsProfile = useRef<UserProfile | null>(null);
 
   const audit = useMemo(() => auditResumeProfile(profile), [profile]);
 
@@ -142,12 +145,17 @@ export default function OnboardingFlow({
   }
 
   function goToAtsStep() {
+    if (lastAtsProfile.current === profile) {
+      setStep(3);
+      return;
+    }
     if (!canCheckAts(planTier)) {
       const limitMsg = `Daily ATS check limit exceeded (${FREE_LIMITS.maxAtsChecksPerDay}/${FREE_LIMITS.maxAtsChecksPerDay} checks used today). Subscribe to ₹99/mo or ₹149/2 mo for unlimited ATS checks.`;
       onOpenPro(limitMsg);
       return;
     }
     if (!isPro) recordAtsCheck();
+    lastAtsProfile.current = profile;
     setStep(3);
   }
 
@@ -192,6 +200,13 @@ export default function OnboardingFlow({
   const hasRealResume =
     justUploaded || (Boolean(profile.resumeFileName) && profile.resumeFileName !== 'sample-resume.txt');
   const activeStep: 1 | 2 | 3 | 4 = hasRealResume ? step : 1;
+  useEffect(() => {
+    if (activeStep === previousStep.current) return;
+    previousStep.current = activeStep;
+    stepHeading.current?.focus({ preventScroll: true });
+    stepHeading.current?.scrollIntoView({ block: 'nearest' });
+  }, [activeStep]);
+
   const feed = useLiveJobs(activeStep === 4, profile.skills);
   const rankedJobs = feed.jobs.filter((job) => job.isIndia);
   const visibleJobs = rankedJobs.slice(0, isPro ? 6 : FREE_LIMITS.maxCompanies);
@@ -206,105 +221,75 @@ export default function OnboardingFlow({
     'w-full rounded-xl border border-black/10 bg-[#fbfbfd] px-3.5 py-2.5 text-[13.5px] text-[#1d1d1f] placeholder:text-[#a1a1a6] focus:border-[#0071e3] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#0071e3]/10 transition';
 
   return (
-    <section id="get-started" className="scroll-mt-14 bg-[#f5f5f7] px-5 py-20 sm:px-6 sm:py-24">
+    <section id="get-started" tabIndex={-1} aria-label="Résumé setup" className="scroll-mt-16 bg-slate-50 px-4 py-12 focus:outline-none sm:px-8 sm:py-20">
       <div className="mx-auto max-w-[960px]">
-        {/* Minimal Horizontal Stepper */}
-        <div className="mx-auto mb-10 flex max-w-[680px] items-center justify-between">
-          {STEP_META.map((s, idx) => {
-            const active = activeStep === s.id;
-            const done = activeStep > s.id;
-            const unlocked = s.id === 1 || hasRealResume;
+        <ol aria-label="Résumé setup steps" className="mb-5 grid grid-cols-2 gap-2 sm:mb-6 sm:grid-cols-4">
+          {STEP_META.map((item) => {
+            const active = activeStep === item.id;
+            const unlocked = item.id === 1 || hasRealResume;
             return (
-              <div key={s.id} className="flex flex-1 items-center last:flex-none">
+              <li key={item.id} className="min-w-0">
                 <button
                   type="button"
+                  aria-current={active ? 'step' : undefined}
                   disabled={!unlocked}
-                  onClick={() => unlocked && setStep(s.id as 1 | 2 | 3 | 4)}
-                  className="group flex flex-col items-center gap-1.5 disabled:cursor-not-allowed sm:flex-row sm:gap-2"
+                  onClick={() => item.id === 3 && activeStep !== 3 ? goToAtsStep() : setStep(item.id)}
+                  className={`flex min-h-11 w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 sm:px-3 sm:text-sm ${active ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-700 disabled:text-slate-500'}`}
                 >
-                  <span
-                    className={`flex h-7 w-7 items-center justify-center rounded-full text-[11.5px] font-bold transition ${
-                      active
-                        ? 'bg-[#0071e3] text-white shadow-[0_4px_14px_rgba(0,113,227,0.32)]'
-                        : done
-                        ? 'bg-[#0071e3]/12 text-[#0071e3]'
-                        : 'bg-black/[0.06] text-[#86868b]'
-                    }`}
-                  >
-                    {done ? <Check className="h-3.5 w-3.5" /> : s.id}
-                  </span>
-                  <span
-                    className={`hidden whitespace-nowrap text-[12px] font-semibold transition sm:inline ${
-                      active ? 'text-[#1d1d1f]' : done ? 'text-[#0071e3]' : 'text-[#86868b]'
-                    }`}
-                  >
-                    {s.label}
-                  </span>
+                  <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-md text-xs ${active ? 'bg-blue-700 text-white' : 'bg-slate-100'}`}>{item.id}</span>
+                  {item.label}
                 </button>
-                {idx < STEP_META.length - 1 && (
-                  <div
-                    className={`mx-2 h-[1.5px] flex-1 rounded-full transition-colors sm:mx-3 ${
-                      done ? 'bg-[#0071e3]/50' : 'bg-black/[0.08]'
-                    }`}
-                  />
-                )}
-              </div>
+              </li>
             );
           })}
-        </div>
-
-        {/* Main Card */}
-        <div className="surface-elevated overflow-hidden rounded-[28px] border border-black/[0.05] bg-white p-6 sm:p-10">
+        </ol>
+        <div className="k-panel overflow-hidden p-4 sm:p-8">
           {/* STEP 1: Upload Resume */}
           {activeStep === 1 && (
             <div className="animate-fade-up text-center">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#0071e3]/10 px-3.5 py-1 font-display text-[12px] font-bold uppercase tracking-[0.08em] text-[#0071e3]">
-                Step 1 of 4
-              </div>
-              <h2 className="mt-4 font-display text-[30px] font-bold tracking-[-0.03em] text-[#1d1d1f] sm:text-[40px]">
-                Upload your resume
+              <h2 ref={stepHeading} tabIndex={-1} className="font-display text-2xl font-bold tracking-tight text-slate-950 focus:outline-none sm:text-4xl">
+                Upload your résumé
               </h2>
-              <p className="mx-auto mt-2 max-w-[480px] text-[15px] text-[#6e6e73]">
-                We parse your PDF or TXT right inside your browser — fetch your details, check your ATS score, and match live internships in seconds.
+              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600">
+                Add a PDF or text file. You can review and edit the details we extract before opening your dashboard.
               </p>
-
               <div
-                onClick={() => fileRef.current?.click()}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const f = e.dataTransfer.files?.[0];
-                  if (f) handleFile(f);
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  const file = event.dataTransfer.files[0];
+                  if (file && !parsing) void handleFile(file);
                 }}
-                className="card-lift mx-auto mt-8 flex max-w-[560px] cursor-pointer flex-col items-center justify-center rounded-[28px] border-2 border-dashed border-[#0071e3]/35 bg-[#0071e3]/[0.03] px-6 py-12 transition hover:border-[#0071e3]/60 hover:bg-[#0071e3]/[0.06]"
+                className="mx-auto mt-6 flex max-w-[560px] flex-col items-center rounded-2xl border border-dashed border-blue-300 bg-blue-50/60 px-4 py-7 sm:py-9"
               >
                 <input
                   ref={fileRef}
                   type="file"
                   accept=".pdf,.txt,.md"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) handleFile(f);
-                    e.target.value = '';
+                  hidden
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void handleFile(file);
+                    event.target.value = '';
                   }}
                 />
-                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-[#0071e3] shadow-[0_8px_24px_rgba(0,113,227,0.16)]">
-                  {parsing ? <Loader2 className="h-6 w-6 animate-spin" /> : <FileUp className="h-6 w-6" />}
+                <span className="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-white text-blue-700">
+                  {parsing ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <FileUp className="h-5 w-5" aria-hidden="true" />}
                 </span>
-                <p className="mt-4 font-display text-[17px] font-bold text-[#1d1d1f]">
-                  {parsing ? 'Reading your resume…' : 'Drop PDF or TXT here, or click to browse'}
-                </p>
-                <p className="mt-1 text-[12.5px] text-[#86868b]">
-                  {isPro
-                    ? 'Pro Plan · Unlimited uploads today'
-                    : `Free Plan · ${Math.max(0, FREE_LIMITS.maxResumeUploadsPerDay - usage.resumeUploads)}/${FREE_LIMITS.maxResumeUploadsPerDay} uploads left today`}
+                <button type="button" onClick={() => fileRef.current?.click()} disabled={parsing} className="k-primary">
+                  {parsing ? 'Reading résumé…' : 'Choose a résumé'}
+                </button>
+                <p className="mt-2 text-xs text-slate-600">PDF, TXT, or Markdown. You can also drop a file here.</p>
+                <p className="mt-2 text-xs font-medium text-slate-600" role="status">
+                  {parsing ? 'Reading your résumé in this browser.' : isPro
+                    ? 'Unlimited uploads with Pro preview'
+                    : `${Math.max(0, FREE_LIMITS.maxResumeUploadsPerDay - usage.resumeUploads)} of ${FREE_LIMITS.maxResumeUploadsPerDay} free uploads left today`}
                 </p>
               </div>
 
               {parseError && (
-                <div className="mx-auto mt-4 max-w-[560px] animate-pop-in rounded-2xl border-2 border-red-300 bg-red-50 px-4 py-3 text-left text-red-700">
-                  <p className="text-[13.5px] font-bold text-red-700">Note: Upload correct file</p>
+                <div role="alert" className="mx-auto mt-4 max-w-[560px] animate-pop-in rounded-2xl border-2 border-red-300 bg-red-50 px-4 py-3 text-left text-red-700">
+                  <p className="text-[13.5px] font-bold text-red-700">Could not read this résumé</p>
                   <p className="mt-0.5 text-[12.5px] text-red-600">{parseError}</p>
                 </div>
               )}
@@ -333,7 +318,7 @@ export default function OnboardingFlow({
                       <div>
                         {validation.status === 'rejected' && (
                           <p className="text-[12px] font-bold uppercase tracking-wide text-red-600">
-                            Note: Upload correct file
+                            Could not read this résumé
                           </p>
                         )}
                         <p className="font-display text-[14.5px] font-bold">{validation.title}</p>
@@ -391,15 +376,13 @@ export default function OnboardingFlow({
                 </div>
               )}
 
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-[13px]">
-                <button
-                  type="button"
-                  onClick={handleUseSample}
-                  className="font-semibold text-[#0071e3] hover:underline"
-                >
-                  Try with a sample B.Tech resume →
-                </button>
-              </div>
+              {(!profile.resumeFileName || profile.resumeFileName === 'sample-btech-resume.pdf') && (
+                <div className="mt-5">
+                  <button type="button" onClick={handleUseSample} className="k-secondary" disabled={parsing}>
+                    Try a sample résumé
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -408,11 +391,8 @@ export default function OnboardingFlow({
             <div className="animate-fade-up">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#0071e3]/10 px-3 py-1 font-display text-[11.5px] font-bold uppercase tracking-[0.08em] text-[#0071e3]">
-                    Step 2 of 4 · Details Fetched
-                  </div>
-                  <h2 className="mt-3 font-display text-[28px] font-bold tracking-[-0.03em] text-[#1d1d1f] sm:text-[34px]">
-                    Review your extracted profile
+                  <h2 ref={stepHeading} tabIndex={-1} className="scroll-mt-20 focus:outline-none mt-3 font-display text-[28px] font-bold tracking-[-0.03em] text-[#1d1d1f] sm:text-[34px]">
+                    Review your profile
                   </h2>
                   <p className="mt-1 text-[14.5px] text-[#6e6e73]">
                     {profile.resumeFileName ? `Parsed from "${profile.resumeFileName}". ` : ''}Fix or add anything before we score your resume.
@@ -515,23 +495,16 @@ export default function OnboardingFlow({
                 </div>
               </div>
 
-              <div className="mt-8 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-black/10 px-5 py-2.5 text-[13px] font-medium text-[#1d1d1f] hover:bg-[#f5f5f7]"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back
+              <div className="mt-7 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-5">
+                <button type="button" onClick={() => setStep(1)} className="k-secondary">
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
                 </button>
-                <button
-                  type="button"
-                  onClick={goToAtsStep}
-                  className="btn-sheen inline-flex items-center gap-2 rounded-full bg-[#0071e3] px-6 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_6px_20px_rgba(0,113,227,0.28)] transition hover:bg-[#0077ed]"
-                >
-                  Check My ATS Score
-                  <ArrowRight className="h-4 w-4" />
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={goToAtsStep} className="k-secondary">Check my ATS score</button>
+                  <button type="button" onClick={onFinishToDashboard} className="k-primary">
+                    Open dashboard <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -540,9 +513,9 @@ export default function OnboardingFlow({
           {activeStep === 3 && (
             <div className="animate-fade-up">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-[#0071e3]/10 px-3 py-1 font-display text-[11.5px] font-bold uppercase tracking-[0.08em] text-[#0071e3]">
-                Step 3 of 4 · ATS Resume Check
+                Optional résumé check
               </div>
-              <h2 className="mt-3 font-display text-[28px] font-bold tracking-[-0.03em] text-[#1d1d1f] sm:text-[34px]">
+              <h2 ref={stepHeading} tabIndex={-1} className="scroll-mt-20 focus:outline-none mt-3 font-display text-[28px] font-bold tracking-[-0.03em] text-[#1d1d1f] sm:text-[34px]">
                 Your ATS readiness score
               </h2>
 
@@ -771,7 +744,7 @@ export default function OnboardingFlow({
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 font-display text-[11.5px] font-bold uppercase tracking-[0.08em] text-emerald-700">
                     Step 4 of 4 · Personalized Matches
                   </div>
-                  <h2 className="mt-3 font-display text-[28px] font-bold tracking-[-0.03em] text-[#1d1d1f] sm:text-[34px]">
+                  <h2 ref={stepHeading} tabIndex={-1} className="scroll-mt-20 focus:outline-none mt-3 font-display text-[28px] font-bold tracking-[-0.03em] text-[#1d1d1f] sm:text-[34px]">
                     Top jobs matching your resume
                   </h2>
                   <p className="mt-1 text-[14.5px] text-[#6e6e73]">

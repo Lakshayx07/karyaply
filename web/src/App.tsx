@@ -1,27 +1,23 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowRight,
   CheckCircle2,
   Download,
-  Laptop,
   Lock,
-  Monitor,
   ShieldCheck,
-  Terminal,
 } from 'lucide-react';
 import ApplyModal from './components/ApplyModal';
 import AuthModal from './components/AuthModal';
 import DownloadModal from './components/DownloadModal';
 import FeedbackSection, { type PendingFeedback } from './components/FeedbackSection';
+import LandingHero from './components/LandingHero';
 import Navbar from './components/Navbar';
 import OnboardingFlow from './components/OnboardingFlow';
 import { PricingSection, ProUpgradeModal } from './components/PricingSection';
 import WorkspaceShell from './components/workspace/WorkspaceShell';
 import type { RankedJob } from './data/jobsCatalog';
 import { usePwaInstall } from './hooks/usePwaInstall';
-import { useReveal } from './hooks/useReveal';
 import {
-  PLATFORM_OPTIONS,
+  getPlatformOption,
   detectPlatform,
   type PlatformOption,
 } from './lib/platform';
@@ -39,12 +35,6 @@ import {
   type PlanTier,
 } from './lib/storage';
 import type { ApplicationRecord, ApplicationStatus, AuthUser, UserProfile, WebSettings } from './types/app';
-
-function PlatformIcon({ id }: { id: PlatformOption['id'] }) {
-  if (id === 'windows') return <Monitor className="h-5 w-5" />;
-  if (id === 'linux') return <Terminal className="h-5 w-5" />;
-  return <Laptop className="h-5 w-5" />;
-}
 
 export default function App() {
   const detectedId = useMemo(() => detectPlatform(), []);
@@ -67,8 +57,6 @@ export default function App() {
   const [pendingFeedback, setPendingFeedback] = useState<PendingFeedback | null>(null);
   const [feedbackAutoSubmit, setFeedbackAutoSubmit] = useState<PendingFeedback | null>(null);
 
-  const privacyReveal = useReveal();
-  const downloadReveal = useReveal();
   const pwa = usePwaInstall();
 
   const appliedJobUrls = useMemo(
@@ -144,7 +132,11 @@ export default function App() {
   }
 
   function scrollToStart() {
-    document.getElementById('get-started')?.scrollIntoView({ behavior: 'smooth' });
+    const section = document.getElementById('get-started');
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
   }
 
   function openUpgradeModal(message?: string, plan: 'pro_99' | 'pro_149' = 'pro_149') {
@@ -219,7 +211,6 @@ export default function App() {
             setView('landing');
             window.scrollTo({ top: 0 });
           }}
-          onDownloadPlatform={handleDownload}
           onOpenPro={(msg) => openUpgradeModal(msg)}
           onApplyJob={requestApplyJob}
           onSignOut={handleSignOut}
@@ -266,7 +257,6 @@ export default function App() {
     );
   }
 
-  // First-time visitor experience: About -> 4-Step Flow -> Pricing -> Privacy -> Download (Last)
   return (
     <div id="top" className="min-h-screen overflow-x-clip bg-white text-[#1d1d1f]">
       <Navbar
@@ -283,81 +273,15 @@ export default function App() {
         onSignOut={handleSignOut}
       />
 
-      {/* ABOUT / HERO — Calm, ultra-simple Apple layout */}
-      <section className="relative overflow-hidden px-5 pb-20 pt-20 sm:px-6 sm:pt-28">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-[-140px] h-[520px] w-[960px] -translate-x-1/2 animate-aurora-drift rounded-full opacity-60 blur-3xl"
-          style={{
-            background:
-              'radial-gradient(ellipse at center, rgba(10,132,255,0.14) 0%, rgba(99,102,241,0.06) 50%, rgba(255,255,255,0) 75%)',
-          }}
-        />
+      <LandingHero
+        onStart={scrollToStart}
+        returningUser={hasOnboarded}
+        onOpenDashboard={() => {
+          setView('dashboard');
+          window.scrollTo({ top: 0 });
+        }}
+      />
 
-        <div className="relative mx-auto max-w-[820px] text-center">
-          <p className="inline-flex animate-fade-up items-center gap-2 text-[12.5px] font-semibold tracking-[-0.01em] text-[#0071e3]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#0071e3]" />
-            Karyaply · Free trial for students
-          </p>
-
-          <h1
-            className="mt-4 animate-fade-up font-display text-[46px] font-bold leading-[1.04] tracking-[-0.04em] text-[#1d1d1f] sm:text-[70px]"
-            style={{ animationDelay: '70ms' }}
-          >
-            From resume to offer.
-            <br />
-            <span className="text-gradient-apple">Effortlessly simple.</span>
-          </h1>
-
-          <p
-            className="mx-auto mt-5 max-w-[540px] animate-fade-up text-[17px] leading-[1.58] tracking-[-0.01em] text-[#6e6e73] sm:text-[19px]"
-            style={{ animationDelay: '150ms' }}
-          >
-            Upload your resume, get a real ATS score with clear remarks and fixes, and discover internships matched to your skills — all inside one calm workspace.
-          </p>
-
-          <div
-            className="mt-9 flex animate-fade-up flex-col items-center justify-center gap-3 sm:flex-row"
-            style={{ animationDelay: '220ms' }}
-          >
-            <button
-              type="button"
-              onClick={scrollToStart}
-              className="btn-sheen inline-flex items-center justify-center gap-2 rounded-full bg-[#0071e3] px-7 py-3 text-[15px] font-semibold text-white shadow-[0_8px_24px_rgba(0,113,227,0.28)] transition hover:bg-[#0077ed] active:scale-[0.98]"
-            >
-              Get Started Free
-              <ArrowRight className="h-4 w-4" />
-            </button>
-            <a
-              href="#plans"
-              className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-6 py-3 text-[15px] font-medium text-[#1d1d1f] shadow-sm transition hover:bg-[#f5f5f7] active:scale-[0.98]"
-            >
-              View Plans
-            </a>
-          </div>
-
-          <div
-            className="mt-16 grid animate-fade-up grid-cols-2 divide-black/[0.06] border-t border-black/[0.06] pt-8 sm:grid-cols-4 sm:divide-x"
-            style={{ animationDelay: '290ms' }}
-          >
-            {[
-              { value: '4 steps', label: 'Resume to matched jobs' },
-              { value: '100+', label: 'Tech skill aliases' },
-              { value: '₹0', label: 'Free during trial' },
-              { value: 'Private', label: 'Parsed in browser' },
-            ].map((stat) => (
-              <div key={stat.label} className="px-4 py-2 sm:py-0">
-                <p className="font-display text-[22px] font-bold tracking-[-0.03em] text-[#1d1d1f]">
-                  {stat.value}
-                </p>
-                <p className="mt-1 text-[12px] text-[#86868b]">{stat.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 4-STEP ONBOARDING FLOW: Upload -> Details -> ATS Score + Feedback -> Matched Jobs */}
       <OnboardingFlow
         initialProfile={profile}
         planTier={planTier}
@@ -372,20 +296,14 @@ export default function App() {
       />
 
       {/* PRIVACY — Clean 3-pillar layout */}
-      <section id="privacy" className="bg-white px-5 py-24 sm:px-6">
-        <div
-          ref={privacyReveal.ref}
-          className={`mx-auto max-w-[1000px] reveal ${privacyReveal.visible ? 'is-visible' : ''}`}
-        >
+      <section id="privacy" className="bg-white px-5 py-14 sm:px-8 sm:py-20">
+        <div className="mx-auto max-w-[1160px]">
           <div className="mx-auto max-w-[580px] text-center">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#0071e3]">
-              Privacy First
-            </p>
             <h2 className="mt-2 font-display text-[32px] font-bold leading-[1.08] tracking-[-0.035em] text-[#1d1d1f] sm:text-[42px]">
-              Your resume stays yours.
+              Your résumé and applications
             </h2>
             <p className="mt-3 text-[15.5px] leading-[1.6] text-[#6e6e73]">
-              Designed so you always stay in control of your personal details, documents, and applications.
+              Review what Karyaply reads from your résumé and decide what to submit to employers.
             </p>
           </div>
 
@@ -393,18 +311,18 @@ export default function App() {
             {[
               {
                 icon: Lock,
-                title: 'Local-first parsing',
-                body: 'PDF text extraction and ATS scoring run right inside your browser — no public uploads.',
+                title: 'Browser-based parsing',
+                body: 'Karyaply extracts text from PDF and text résumés directly in your browser.',
               },
               {
                 icon: CheckCircle2,
-                title: 'No blind auto-submit',
+                title: 'You submit your applications',
                 body: 'Official company portals open directly so you verify and submit every application yourself.',
               },
               {
                 icon: ShieldCheck,
-                title: 'Clean validation',
-                body: 'Accidental bills, family PDFs, or blank scans are rejected automatically before processing.',
+                title: 'File checks before import',
+                body: 'Karyaply checks for readable résumé text before filling in your profile.',
               },
             ].map(({ icon: Icon, title, body }) => (
               <div
@@ -448,80 +366,34 @@ export default function App() {
         onSelectPlan={(plan) => openUpgradeModal(undefined, plan)}
       />
 
-      {/* LAST SECTION: Install Karyaply Web App directly on Mac / Windows / Linux (Spotlight / Start Menu) */}
-      <section id="download" className="bg-[#f5f5f7] px-5 py-24 sm:px-6">
-        <div
-          ref={downloadReveal.ref}
-          className={`mx-auto max-w-[1000px] reveal ${downloadReveal.visible ? 'is-visible' : ''}`}
-        >
-          <div className="mx-auto max-w-[580px] text-center">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#0071e3]">
-              Desktop Web App
-            </p>
-            <h2 className="mt-2 font-display text-[32px] font-bold leading-[1.08] tracking-[-0.035em] text-[#1d1d1f] sm:text-[42px]">
-              Keep Karyaply in Spotlight.
-            </h2>
-            <p className="mt-3 text-[15.5px] leading-[1.6] text-[#6e6e73]">
-              Install it just like YouTube Music. Press <kbd className="rounded-md border border-black/10 bg-white px-1.5 py-0.5 font-mono text-[12px] text-[#1d1d1f]">⌘ Space</kbd>, type Karyaply, and open straight into your dashboard.
+      <section id="download" className="scroll-mt-16 border-y border-slate-200 bg-slate-50 px-5 py-14 sm:px-8">
+        <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-6">
+          <div>
+            <h2 className="font-display text-2xl font-bold tracking-tight text-slate-950">Install the desktop app</h2>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600">
+              Open your dashboard from its own window on macOS, Windows, or Linux in a supported browser.
             </p>
           </div>
-
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
-            {PLATFORM_OPTIONS.map((option) => {
-              const isDetected = option.id === detectedId;
-              return (
-                <div
-                  key={option.id}
-                  className={`card-lift flex flex-col justify-between rounded-3xl border bg-white p-7 ${
-                    isDetected ? 'border-[#0071e3]/35 shadow-[0_14px_40px_-16px_rgba(0,113,227,0.2)]' : 'border-black/[0.06]'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#f5f5f7] text-[#1d1d1f]">
-                        <PlatformIcon id={option.id} />
-                      </span>
-                      {isDetected && (
-                        <span className="rounded-full bg-[#0071e3]/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0071e3]">
-                          This device
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="mt-5 font-display text-[22px] font-bold tracking-[-0.025em] text-[#1d1d1f]">
-                      {option.name}
-                    </h3>
-                    <p className="mt-1 text-[13px] text-[#6e6e73]">{option.subtitle}</p>
-                    <p className="mt-3 text-[12px] text-[#86868b]">{option.browsers}</p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleDownload(option)}
-                    className={`btn-sheen mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-[13px] font-semibold transition active:scale-[0.98] ${
-                      isDetected
-                        ? 'bg-[#0071e3] text-white hover:bg-[#0077ed]'
-                        : 'bg-[#1d1d1f] text-white hover:bg-black/80'
-                    }`}
-                  >
-                    <Download className="h-4 w-4" />
-                    {option.shortLabel}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+          <button
+            type="button"
+            onClick={() => handleDownload(getPlatformOption(detectedId))}
+            className="k-primary"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {pwa.installed ? 'Open app instructions' : 'Install desktop app'}
+          </button>
         </div>
       </section>
 
       <footer className="border-t border-black/[0.05] bg-white px-5 py-8 sm:px-6">
-        <div className="mx-auto flex max-w-[1000px] flex-col items-center justify-between gap-3 text-[12px] text-[#86868b] sm:flex-row">
+        <div className="mx-auto flex max-w-[1160px] flex-col items-center justify-between gap-3 text-[12px] text-[#86868b] sm:flex-row">
           <p>
-            <span className="font-display font-bold text-[#1d1d1f]">Karyaply</span> · Smart Internship &amp; Placement Workspace
+            <span className="font-display font-bold text-[#1d1d1f]">Karyaply</span>
           </p>
           <div className="flex items-center gap-6">
-            <a href="#get-started" className="transition hover:text-[#1d1d1f]">How it works</a>
+            <a href="#get-started" className="transition hover:text-[#1d1d1f]">Résumé setup</a>
             <a href="#privacy" className="transition hover:text-[#1d1d1f]">Privacy</a>
-            <a href="#download" className="transition hover:text-[#1d1d1f]">Install App</a>
+            <a href="#download" className="transition hover:text-[#1d1d1f]">Install</a>
           </div>
         </div>
       </footer>
