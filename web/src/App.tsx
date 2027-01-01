@@ -39,10 +39,7 @@ import type { ApplicationRecord, ApplicationStatus, AuthUser, UserProfile, WebSe
 export default function App() {
   const detectedId = useMemo(() => detectPlatform(), []);
   const [hasOnboarded, setHasOnboarded] = useState<boolean>(() => isOnboarded());
-  // Returning users land directly on the dashboard; first-time visitors see About + 4-step flow
-  const [view, setView] = useState<'landing' | 'dashboard'>(() =>
-    isOnboarded() ? 'dashboard' : 'landing'
-  );
+  const [view, setView] = useState<'landing' | 'dashboard'>('landing');
   const [profile, setProfile] = useState<UserProfile>(() => loadProfile());
   const [applications, setApplications] = useState<ApplicationRecord[]>(() => loadApplications());
   const [settings, setSettings] = useState<WebSettings>(() => loadSettings());
@@ -112,11 +109,17 @@ export default function App() {
     persistApplications(nextApps);
   }
 
+  function openDashboard() {
+    const { hash, pathname, search } = window.location;
+    if (hash) window.history.replaceState(window.history.state, '', pathname + search);
+    setView('dashboard');
+    window.scrollTo({ top: 0 });
+  }
+
   function handleFinishOnboarding() {
     setOnboarded(true);
     setHasOnboarded(true);
-    setView('dashboard');
-    window.scrollTo({ top: 0 });
+    openDashboard();
   }
 
   async function handleDownload(option: PlatformOption) {
@@ -265,10 +268,7 @@ export default function App() {
         profile={profile}
         planTier={planTier}
         onStart={scrollToStart}
-        onOpenDashboard={() => {
-          setView('dashboard');
-          window.scrollTo({ top: 0 });
-        }}
+        onOpenDashboard={openDashboard}
         onOpenPro={() => setProModalOpen(true)}
         onSignOut={handleSignOut}
       />
@@ -276,10 +276,7 @@ export default function App() {
       <LandingHero
         onStart={scrollToStart}
         returningUser={hasOnboarded}
-        onOpenDashboard={() => {
-          setView('dashboard');
-          window.scrollTo({ top: 0 });
-        }}
+        onOpenDashboard={openDashboard}
       />
 
       <OnboardingFlow
