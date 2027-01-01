@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bookmark, Check, ExternalLink, MapPin } from 'lucide-react';
+import { Bookmark, ExternalLink, MapPin } from 'lucide-react';
 import type { RankedJob } from '../data/jobsCatalog';
 import { STATUS_META, type ApplicationStatus } from '../types/app';
 
@@ -78,9 +78,13 @@ export default function LiveJobCard({ job, trackingStatus, onSave, onTrack }: Pr
           Apply Now
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
-        {trackingStatus ? (
-          <span role="status" className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ${STATUS_META[trackingStatus].badge}`}>
-            {trackingStatus === 'saved' && <Check className="h-4 w-4" aria-hidden="true" />}
+        {trackingStatus === 'saved' ? (
+          <span role="status" title="Saved to Tracker" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-blue-200 bg-blue-50 text-blue-700">
+            <Bookmark className="h-5 w-5 fill-current" aria-hidden="true" />
+            <span className="sr-only">Saved to Tracker</span>
+          </span>
+        ) : trackingStatus ? (
+          <span className={`inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold ${STATUS_META[trackingStatus].badge}`}>
             {STATUS_META[trackingStatus].label}
           </span>
         ) : (
@@ -88,11 +92,12 @@ export default function LiveJobCard({ job, trackingStatus, onSave, onTrack }: Pr
             type="button"
             onClick={save}
             disabled={saving}
+            aria-busy={saving}
             aria-label={`Save job: ${job.role} at ${job.company}`}
-            className="k-secondary px-3"
+            title="Save job"
+            className="k-secondary h-11 w-11 shrink-0 p-0 disabled:opacity-60"
           >
-            <Bookmark className="h-4 w-4" aria-hidden="true" />
-            {saving ? 'Saving…' : 'Save job'}
+            <Bookmark className="h-5 w-5" aria-hidden="true" />
           </button>
         )}
         {(!trackingStatus || trackingStatus === 'saved') && (
