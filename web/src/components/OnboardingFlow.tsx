@@ -11,12 +11,12 @@ import {
   Loader2,
   Sparkles,
   TrendingUp,
-  X,
 } from 'lucide-react';
 import type { RankedJob } from '../data/jobsCatalog';
 import { useLiveJobs } from '../hooks/useLiveJobs';
 import LiveJobCard from './LiveJobCard';
 import LiveJobsStatus from './LiveJobsStatus';
+import ProfileReview from './ProfileReview';
 import { auditResumeProfile } from '../lib/resumeAudit';
 import { extractResumeFileText, parseResumeIntoProfile } from '../lib/resumeParser';
 import {
@@ -68,7 +68,6 @@ export default function OnboardingFlow({
   const [parseError, setParseError] = useState('');
   const [validation, setValidation] = useState<ResumeValidationResult | null>(null);
   const [pendingParsed, setPendingParsed] = useState<UserProfile | null>(null);
-  const [skillInput, setSkillInput] = useState('');
   const [copiedId, setCopiedId] = useState('');
   const [justUploaded, setJustUploaded] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -77,19 +76,6 @@ export default function OnboardingFlow({
   const lastAtsProfile = useRef<UserProfile | null>(null);
 
   const audit = useMemo(() => auditResumeProfile(profile), [profile]);
-
-  function updateField<K extends keyof UserProfile>(key: K, value: UserProfile[K]) {
-    setProfile((prev) => {
-      const next = { ...prev, [key]: value };
-      if (key === 'fullName' && typeof value === 'string') {
-        const parts = value.trim().split(/\s+/);
-        next.firstName = parts[0] || '';
-        next.lastName = parts.slice(1).join(' ');
-      }
-      onProfileChange(next);
-      return next;
-    });
-  }
 
   const isPro = isProPlan(planTier);
   const usage = getDailyUsage();
@@ -190,13 +176,6 @@ export default function OnboardingFlow({
     setStep(2);
   }
 
-  function addSkill() {
-    const clean = skillInput.trim();
-    if (!clean || profile.skills.includes(clean)) return;
-    updateField('skills', [...profile.skills, clean]);
-    setSkillInput('');
-  }
-
   const hasRealResume =
     justUploaded || (Boolean(profile.resumeFileName) && profile.resumeFileName !== 'sample-resume.txt');
   const activeStep: 1 | 2 | 3 | 4 = hasRealResume ? step : 1;
@@ -216,9 +195,6 @@ export default function OnboardingFlow({
   const offset = circ - (audit.score / 100) * circ;
   const scoreColor =
     audit.score >= 80 ? '#10b981' : audit.score >= 60 ? '#0071e3' : '#f59e0b';
-
-  const inputCls =
-    'w-full rounded-xl border border-black/10 bg-[#fbfbfd] px-3.5 py-2.5 text-[13.5px] text-[#1d1d1f] placeholder:text-[#a1a1a6] focus:border-[#0071e3] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#0071e3]/10 transition';
 
   return (
     <section id="get-started" tabIndex={-1} aria-label="Resume setup" className="scroll-mt-16 bg-slate-50 px-4 py-12 focus:outline-none sm:px-8 sm:py-20">
@@ -386,127 +362,18 @@ export default function OnboardingFlow({
             </div>
           )}
 
-          {/* STEP 2: Fetch User Details */}
           {activeStep === 2 && (
-            <div className="animate-fade-up">
-              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-                <div>
-                  <h2 ref={stepHeading} tabIndex={-1} className="scroll-mt-20 focus:outline-none mt-3 font-display text-[28px] font-bold tracking-[-0.03em] text-[#1d1d1f] sm:text-[34px]">
-                    Review your profile
-                  </h2>
-                  <p className="mt-1 text-[14.5px] text-[#6e6e73]">
-                    {profile.resumeFileName ? `Parsed from "${profile.resumeFileName}". ` : ''}Fix or add anything before we score your resume.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#6e6e73] hover:text-[#1d1d1f]"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  Re-upload
-                </button>
-              </div>
-
-              <div className="mt-7 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-[11.5px] font-semibold text-[#424245]">Full Name</label>
-                  <input className={inputCls} value={profile.fullName} onChange={(e) => updateField('fullName', e.target.value)} placeholder="Your name" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11.5px] font-semibold text-[#424245]">Email Address</label>
-                  <input className={inputCls} value={profile.email} onChange={(e) => updateField('email', e.target.value)} placeholder="you@college.edu" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11.5px] font-semibold text-[#424245]">Phone Number</label>
-                  <input className={inputCls} value={profile.phone} onChange={(e) => updateField('phone', e.target.value)} placeholder="+91 98765 43210" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11.5px] font-semibold text-[#424245]">College / University</label>
-                  <input className={inputCls} value={profile.college} onChange={(e) => updateField('college', e.target.value)} placeholder="University name" />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11.5px] font-semibold text-[#424245]">Degree &amp; Branch</label>
-                  <input className={inputCls} value={profile.degree} onChange={(e) => updateField('degree', e.target.value)} placeholder="B.Tech" />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="mb-1 block text-[11.5px] font-semibold text-[#424245]">Grad Year</label>
-                    <input className={inputCls} value={profile.graduationYear} onChange={(e) => updateField('graduationYear', e.target.value)} placeholder="2027" />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-[11.5px] font-semibold text-[#424245]">CGPA</label>
-                    <input className={inputCls} value={profile.cgpa} onChange={(e) => updateField('cgpa', e.target.value)} placeholder="8.5" />
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11.5px] font-semibold text-[#424245]">GitHub URL</label>
-                  <input className={inputCls} value={profile.github} onChange={(e) => updateField('github', e.target.value)} placeholder="https://github.com/..." />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11.5px] font-semibold text-[#424245]">LinkedIn URL</label>
-                  <input className={inputCls} value={profile.linkedin} onChange={(e) => updateField('linkedin', e.target.value)} placeholder="https://linkedin.com/in/..." />
-                </div>
-              </div>
-
-              {/* Extracted skills */}
-              <div className="mt-6 rounded-2xl bg-[#f5f5f7] p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[12.5px] font-semibold text-[#1d1d1f]">
-                    Detected Skills ({profile.skills.length})
-                  </p>
-                  <div className="flex gap-2">
-                    <input
-                      className="rounded-full border border-black/10 bg-white px-3.5 py-1 text-[12px] focus:border-[#0071e3] focus:outline-none"
-                      placeholder="Add skill + Enter"
-                      value={skillInput}
-                      onChange={(e) => setSkillInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          addSkill();
-                        }
-                      }}
-                    />
-                    <button type="button" onClick={addSkill} className="rounded-full bg-[#1d1d1f] px-3.5 py-1 text-[11.5px] font-semibold text-white">
-                      Add
-                    </button>
-                  </div>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {profile.skills.map((skill) => (
-                    <span
-                      key={skill}
-                      className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[12px] font-medium text-[#1d1d1f] shadow-sm"
-                    >
-                      {skill}
-                      <button
-                        type="button"
-                        onClick={() => updateField('skills', profile.skills.filter((s) => s !== skill))}
-                        className="text-[#86868b] hover:text-[#1d1d1f]"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ))}
-                  {profile.skills.length === 0 && (
-                    <span className="text-[12px] text-[#86868b]">Add your top skills (e.g. React, Java, Python, SQL).</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-7 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-5">
-                <button type="button" onClick={() => setStep(1)} className="k-secondary">
-                  <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
-                </button>
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={goToAtsStep} className="k-secondary">Check my ATS score</button>
-                  <button type="button" onClick={onFinishToDashboard} className="k-primary">
-                    Open dashboard <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            </div>
+            <ProfileReview
+              profile={profile}
+              headingRef={stepHeading}
+              onChange={(next) => {
+                setProfile(next);
+                onProfileChange(next);
+              }}
+              onBack={() => setStep(1)}
+              onCheckAts={goToAtsStep}
+              onConfirm={onFinishToDashboard}
+            />
           )}
 
           {/* STEP 3: ATS Score & Actionable Feedback */}
