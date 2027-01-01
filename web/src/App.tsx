@@ -102,7 +102,13 @@ export default function App() {
     return saveApplication({ ...existing, status: 'applied' }, existing.id);
   }
 
-  async function saveJob(job: RankedJob) {
+  async function toggleSavedJob(job: RankedJob) {
+    const saved = currentApplications.current.filter((app) => app.url === job.applyUrl && app.status === 'saved');
+    if (saved.length) {
+      for (const application of saved) await deleteApplication(application.id);
+      return;
+    }
+
     await recordJobApplication({
       company: job.company,
       role: job.role,
@@ -235,7 +241,7 @@ export default function App() {
           onSaveProfile={saveProfile}
           onSaveSettings={saveSettings}
           onSaveApplication={saveApplication}
-          onSaveJob={saveJob}
+          onToggleSavedJob={toggleSavedJob}
           onUpdateStatus={updateStatus}
           onDeleteApplication={deleteApplication}
           onSyncApplications={acceptSyncedApplications}
@@ -310,7 +316,7 @@ export default function App() {
         initialProfile={profile}
         planTier={planTier}
         jobTracking={jobTracking}
-        onSaveJob={saveJob}
+        onToggleSavedJob={toggleSavedJob}
         onProfileChange={(next) => {
           setProfile(next);
           persistProfile(next);

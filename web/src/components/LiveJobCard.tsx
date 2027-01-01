@@ -10,23 +10,24 @@ const updatedDate = new Intl.DateTimeFormat('en-IN', {
 interface Props {
   job: RankedJob;
   trackingStatus?: ApplicationStatus;
-  onSave: (job: RankedJob) => Promise<void>;
+  onToggleSaved: (job: RankedJob) => Promise<void>;
   onTrack: (job: RankedJob) => void;
 }
 
-export default function LiveJobCard({ job, trackingStatus, onSave, onTrack }: Props) {
-  const [saving, setSaving] = useState(false);
+export default function LiveJobCard({ job, trackingStatus, onToggleSaved, onTrack }: Props) {
+  const [updating, setUpdating] = useState(false);
+  const saved = trackingStatus === 'saved';
   const [saveError, setSaveError] = useState(false);
 
-  async function save() {
-    setSaving(true);
+  async function toggleSaved() {
+    setUpdating(true);
     setSaveError(false);
     try {
-      await onSave(job);
+      await onToggleSaved(job);
     } catch {
       setSaveError(true);
     } finally {
-      setSaving(false);
+      setUpdating(false);
     }
   }
 
@@ -78,26 +79,22 @@ export default function LiveJobCard({ job, trackingStatus, onSave, onTrack }: Pr
           Apply Now
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
-        {trackingStatus === 'saved' ? (
-          <span role="status" title="Saved to Tracker" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-blue-200 bg-blue-50 text-blue-700">
-            <Bookmark className="h-5 w-5 fill-current" aria-hidden="true" />
-            <span className="sr-only">Saved to Tracker</span>
-          </span>
-        ) : trackingStatus ? (
+        {trackingStatus && !saved ? (
           <span className={`inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold ${STATUS_META[trackingStatus].badge}`}>
             {STATUS_META[trackingStatus].label}
           </span>
         ) : (
           <button
             type="button"
-            onClick={save}
-            disabled={saving}
-            aria-busy={saving}
+            onClick={toggleSaved}
+            disabled={updating}
+            aria-busy={updating}
+            aria-pressed={saved}
             aria-label={`Save job: ${job.role} at ${job.company}`}
-            title="Save job"
-            className="k-secondary h-11 w-11 shrink-0 p-0 disabled:opacity-60"
+            title={saved ? 'Unsave job' : 'Save job'}
+            className={`k-secondary h-11 w-11 shrink-0 p-0 disabled:opacity-60 ${saved ? 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100' : ''}`}
           >
-            <Bookmark className="h-5 w-5" aria-hidden="true" />
+            <Bookmark className={`h-5 w-5 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
           </button>
         )}
         {(!trackingStatus || trackingStatus === 'saved') && (
@@ -106,7 +103,7 @@ export default function LiveJobCard({ job, trackingStatus, onSave, onTrack }: Pr
           </button>
         )}
       </div>
-      {saveError && <p role="alert" className="mt-2 text-sm text-rose-800">Could not save this job. Try again.</p>}
+      {saveError && <p role="alert" className="mt-2 text-sm text-rose-800">Could not update this bookmark. Try again.</p>}
     </article>
   );
 }

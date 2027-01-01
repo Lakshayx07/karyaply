@@ -12,14 +12,14 @@ interface Props {
   jobTracking: ReadonlyMap<string, ApplicationStatus>;
   planTier: PlanTier;
   onApplyJob: (job: RankedJob) => void;
-  onSaveJob: (job: RankedJob) => Promise<void>;
+  onToggleSavedJob: (job: RankedJob) => Promise<void>;
   onOpenResume: () => void;
   onOpenPro: (message?: string) => void;
 }
 
 const MODES = ['all', 'Remote', 'Hybrid', 'On-site'] as const;
 
-export default function MatchedJobsView({ profile, jobTracking, planTier, onApplyJob, onSaveJob, onOpenResume, onOpenPro }: Props) {
+export default function MatchedJobsView({ profile, jobTracking, planTier, onApplyJob, onToggleSavedJob, onOpenResume, onOpenPro }: Props) {
   const [query, setQuery] = useState('');
   const [region, setRegion] = useState<'india' | 'international'>('india');
   const [newestFirst, setNewestFirst] = useState(false);
@@ -103,7 +103,7 @@ export default function MatchedJobsView({ profile, jobTracking, planTier, onAppl
                 job={job}
                 onTrack={onApplyJob}
                 trackingStatus={jobTracking.get(job.applyUrl)}
-                onSave={onSaveJob}
+                onToggleSaved={onToggleSavedJob}
               />
             ))}
             {lockedCount > 0 && (

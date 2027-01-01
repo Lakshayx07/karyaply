@@ -38,7 +38,7 @@ interface Props {
   initialProfile: UserProfile;
   planTier: PlanTier;
   jobTracking: ReadonlyMap<string, ApplicationStatus>;
-  onSaveJob: (job: RankedJob) => Promise<void>;
+  onToggleSavedJob: (job: RankedJob) => Promise<void>;
   onProfileChange: (profile: UserProfile) => void;
   onApplyJob: (job: RankedJob) => void;
   onFinishToDashboard: () => void;
@@ -56,7 +56,7 @@ export default function OnboardingFlow({
   initialProfile,
   planTier,
   jobTracking,
-  onSaveJob,
+  onToggleSavedJob,
   onProfileChange,
   onApplyJob,
   onFinishToDashboard,
@@ -437,7 +437,7 @@ export default function OnboardingFlow({
               </div>
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 {visibleJobs.map((job) => (
-                  <LiveJobCard key={job.id} job={job} trackingStatus={jobTracking.get(job.applyUrl)} onSave={onSaveJob} onTrack={onApplyJob} />
+                  <LiveJobCard key={job.id} job={job} trackingStatus={jobTracking.get(job.applyUrl)} onToggleSaved={onToggleSavedJob} onTrack={onApplyJob} />
                 ))}
 
                 {lockedCount > 0 && (

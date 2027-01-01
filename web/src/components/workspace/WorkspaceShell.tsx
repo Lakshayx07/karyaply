@@ -18,7 +18,7 @@ interface Props {
   onSaveProfile: (next: UserProfile) => Promise<void>;
   onSaveSettings: (next: WebSettings) => void;
   onSaveApplication: (app: ApplicationDraft, id?: string) => Promise<void>;
-  onSaveJob: (job: RankedJob) => Promise<void>;
+  onToggleSavedJob: (job: RankedJob) => Promise<void>;
   onUpdateStatus: (id: string, status: ApplicationStatus) => Promise<void>;
   onDeleteApplication: (id: string) => Promise<void>;
   onSyncApplications: (remote: ApplicationRecord[], sent: ApplicationRecord[]) => void;
@@ -36,7 +36,7 @@ const NAV_ITEMS = [
 ] as const;
 
 export default function WorkspaceShell({
-  profile, applications, jobTracking, settings, planTier, onSaveProfile, onSaveSettings, onSaveApplication, onSaveJob,
+  profile, applications, jobTracking, settings, planTier, onSaveProfile, onSaveSettings, onSaveApplication, onToggleSavedJob,
   onUpdateStatus, onDeleteApplication, onSyncApplications, onBackToLanding, onOpenPro, onApplyJob, onSignOut,
 }: Props) {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
@@ -92,7 +92,7 @@ export default function WorkspaceShell({
 
         <main ref={mainRef} tabIndex={-1} className="min-w-0 pb-12 focus:outline-none">
           {activeTab === 'overview' && <OverviewView profile={profile} applications={applications} onNavigate={navigate} />}
-          {activeTab === 'jobs' && <MatchedJobsView profile={profile} jobTracking={jobTracking} planTier={planTier} onApplyJob={onApplyJob} onSaveJob={onSaveJob} onOpenResume={() => navigate('resume')} onOpenPro={onOpenPro} />}
+          {activeTab === 'jobs' && <MatchedJobsView profile={profile} jobTracking={jobTracking} planTier={planTier} onApplyJob={onApplyJob} onToggleSavedJob={onToggleSavedJob} onOpenResume={() => navigate('resume')} onOpenPro={onOpenPro} />}
           {activeTab === 'tracker' && <TrackerView key={trackerStatus} applications={applications} initialStatus={trackerStatus} onSave={onSaveApplication} onUpdateStatus={onUpdateStatus} onDelete={onDeleteApplication} />}
           {activeTab === 'resume' && <ResumeView profile={profile} planTier={planTier} onSave={onSaveProfile} onOpenPro={onOpenPro} />}
           {activeTab === 'settings' && <ExtensionView settings={settings} profile={profile} applications={applications} planTier={planTier} onSaveSettings={onSaveSettings} onSaveProfile={onSaveProfile} onSyncApplications={onSyncApplications} onOpenPro={onOpenPro} onSignOut={onSignOut} />}
