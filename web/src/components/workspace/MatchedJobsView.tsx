@@ -40,53 +40,53 @@ export default function MatchedJobsView({ profile, applications, planTier, onApp
   const lockedCount = ranked.length - visibleJobs.length;
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-4 animate-fade-up sm:space-y-6">
       <div>
-        <h1 className="font-display text-[28px] font-bold text-[#1d1d1f] sm:text-[34px]">Live openings matched to your résumé</h1>
+        <h1 className="font-display text-[25px] font-bold leading-tight text-[#1d1d1f] sm:text-[34px]">Matched Jobs</h1>
         <p className="mt-1 text-[14.5px] text-[#6e6e73]">
-          {hasResume ? 'Explore internships and early-career openings in India, including roles that offer remote work from India.' : 'Upload a résumé in Resume Studio to rank live openings by your skills.'}
+          {hasResume ? 'Find live internships and fresher roles matched to your skills.' : 'Upload a résumé in Resume Studio to rank live openings by your skills.'}
         </p>
       </div>
       {hasResume && (
         <>
           <div role="group" aria-label="Job region" className="inline-flex flex-wrap gap-2">
-            <button type="button" aria-pressed={region === 'india'} onClick={() => setRegion('india')} className={`rounded-full border px-4 py-2 text-[13px] font-semibold ${region === 'india' ? 'border-[#0071e3] bg-[#0071e3] text-white' : 'border-black/10 text-[#1d1d1f]'}`}>
+            <button type="button" aria-pressed={region === 'india'} onClick={() => setRegion('india')} className={`min-h-11 rounded-full border px-4 py-2 text-[13px] font-semibold ${region === 'india' ? 'border-[#0071e3] bg-[#0071e3] text-white' : 'border-black/10 text-[#1d1d1f]'}`}>
               India{feed.checkedAt ? ` (${indiaCount})` : ''}
             </button>
-            <button type="button" aria-pressed={region === 'international'} onClick={() => setRegion('international')} className={`rounded-full border px-4 py-2 text-[13px] font-semibold ${region === 'international' ? 'border-[#0071e3] bg-[#0071e3] text-white' : 'border-black/10 text-[#1d1d1f]'}`}>
+            <button type="button" aria-pressed={region === 'international'} onClick={() => setRegion('international')} className={`min-h-11 rounded-full border px-4 py-2 text-[13px] font-semibold ${region === 'international' ? 'border-[#0071e3] bg-[#0071e3] text-white' : 'border-black/10 text-[#1d1d1f]'}`}>
               International{feed.checkedAt ? ` (${internationalCount})` : ''}
             </button>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative min-w-[220px] flex-1 max-w-[360px]">
+          <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] sm:gap-3">
+            <div className="relative col-span-2 min-w-0 sm:col-span-1">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868b]" aria-hidden="true" />
               <input
+                type="search"
                 aria-label="Search openings"
-                className="w-full rounded-full border border-black/10 bg-white py-2 pl-10 pr-4 text-[13px] focus:border-[#0071e3] focus:outline-none"
-                placeholder="Search company, role, location, or skill…"
+                className="min-h-11 w-full rounded-xl border border-black/10 bg-white py-2 pl-10 pr-3 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0071e3] sm:text-[13px]"
+                placeholder="Company, role, city, or skill"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
             </div>
-            <div className="inline-flex flex-wrap rounded-full bg-[#f5f5f7] p-1">
-              {MODES.map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={modeFilter === mode}
-                  onClick={() => setModeFilter(mode)}
-                  className={`rounded-full px-3 py-1.5 text-[12px] font-semibold capitalize ${modeFilter === mode ? 'bg-white text-[#1d1d1f] shadow-sm' : 'text-[#6e6e73]'}`}
-                >
-                  {mode}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 text-[13px]">
-            <label className="flex items-center gap-2">
+            <label className="grid min-w-0 gap-1 text-[12px] font-medium text-[#6e6e73]">
+              Work mode
+              <select
+                value={modeFilter}
+                onChange={(event) => setModeFilter(event.target.value as typeof MODES[number])}
+                className="min-h-11 w-full rounded-xl border border-black/10 bg-white px-2 text-base text-[#1d1d1f] sm:text-[13px]"
+              >
+                {MODES.map((mode) => <option key={mode} value={mode}>{mode === 'all' ? 'Any work mode' : mode}</option>)}
+              </select>
+            </label>
+            <label className="grid min-w-0 gap-1 text-[12px] font-medium text-[#6e6e73]">
               Sort by
-              <select value={newestFirst ? 'updated' : 'match'} onChange={(event) => setNewestFirst(event.target.value === 'updated')} className="rounded-lg border border-black/10 bg-white px-2 py-1">
-                <option value="match">Best skill match</option>
+              <select
+                value={newestFirst ? 'updated' : 'match'}
+                onChange={(event) => setNewestFirst(event.target.value === 'updated')}
+                className="min-h-11 w-full rounded-xl border border-black/10 bg-white px-2 text-base text-[#1d1d1f] sm:text-[13px]"
+              >
+                <option value="match">Skill match</option>
                 <option value="updated">Most recent</option>
               </select>
             </label>
@@ -102,7 +102,7 @@ export default function MatchedJobsView({ profile, applications, planTier, onApp
                 <button
                   type="button"
                   onClick={() => onOpenPro(`The free plan shows up to ${FREE_LIMITS.maxCompanies} openings at a time.`)}
-                  className="mt-4 rounded-full bg-[#0071e3] px-5 py-2 text-[12.5px] font-semibold text-white"
+                  className="mt-4 min-h-11 rounded-full bg-[#0071e3] px-5 py-2 text-[12.5px] font-semibold text-white"
                 >
                   Unlock all openings
                 </button>

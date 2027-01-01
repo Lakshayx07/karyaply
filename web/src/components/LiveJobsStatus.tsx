@@ -19,7 +19,7 @@ export default function LiveJobsStatus({ loading, error, retry, empty, filtered,
     return (
       <div role="alert" className="rounded-2xl border border-black/10 p-4 text-[13px]">
         Live openings are temporarily unavailable.
-        <button type="button" onClick={retry} className="ml-2 font-semibold text-[#0071e3] hover:underline">Try again</button>
+        <button type="button" onClick={retry} className="ml-2 min-h-11 font-semibold text-[#0071e3] hover:underline">Try again</button>
       </div>
     );
   }
@@ -29,7 +29,7 @@ export default function LiveJobsStatus({ loading, error, retry, empty, filtered,
       {checkedAt && (
         <div className="flex flex-wrap items-center gap-2 text-[12px] text-[#6e6e73]">
           <p role="status">Last checked <time dateTime={new Date(checkedAt).toISOString()}>{checkedTime.format(checkedAt)} IST</time></p>
-          <button type="button" disabled={refreshing} onClick={retry} className="font-semibold text-[#0071e3] hover:underline disabled:opacity-60">
+          <button type="button" disabled={refreshing} onClick={retry} className="min-h-11 font-semibold text-[#0071e3] hover:underline disabled:opacity-60">
             {refreshing ? 'Checking…' : 'Refresh openings'}
           </button>
         </div>

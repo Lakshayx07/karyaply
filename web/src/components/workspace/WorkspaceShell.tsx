@@ -126,17 +126,18 @@ export default function WorkspaceShell({
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1320px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[230px_1fr]">
-        <aside className="lg:sticky lg:top-20 lg:self-start">
-          <nav className="flex gap-1.5 overflow-x-auto pb-2 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
+      <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-6 lg:grid-cols-[230px_minmax(0,1fr)]">
+        <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
+          <nav aria-label="Dashboard" className="flex gap-1.5 overflow-x-auto pb-2 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
             {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
               const active = activeTab === id;
               return (
                 <button
                   key={id}
                   type="button"
+                  aria-current={active ? 'page' : undefined}
                   onClick={() => setActiveTab(id)}
-                  className={`inline-flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2 text-[13px] font-medium transition ${
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2 lg:min-h-0 text-[13px] font-medium transition ${
                     active
                       ? 'bg-[#0071e3]/[0.09] font-semibold text-[#0071e3]'
                       : 'text-[#424245] hover:bg-black/[0.035] hover:text-[#1d1d1f]'
