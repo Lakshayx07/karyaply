@@ -22,18 +22,18 @@ export default function LandingHero({ onStart, onOpenDashboard, returningUser }:
             Find your first role.
           </h1>
           <p className="mt-5 max-w-md text-base leading-relaxed text-slate-600 sm:text-lg">
-            Upload your résumé, discover roles that fit your skills, and manage every application in one place.
+            Upload your resume, discover roles that fit your skills, and manage every application in one place.
           </p>
           <div className="mt-7">
             <button type="button" onClick={returningUser ? onOpenDashboard : onStart} className="k-primary">
               {returningUser ? <LayoutDashboard className="h-[18px] w-[18px]" aria-hidden="true" /> : <FileUp className="h-[18px] w-[18px]" aria-hidden="true" />}
-              {returningUser ? 'Open dashboard' : 'Upload your résumé'}
+              {returningUser ? 'Open dashboard' : 'Upload your resume'}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
           <p className="mt-5 flex items-center gap-2 text-sm text-slate-600">
             <ShieldCheck className="h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" />
-            Résumé parsing happens in your browser.
+            Resume parsing happens in your browser.
           </p>
         </div>
 

@@ -35,7 +35,7 @@ export default function Navbar({
         </a>
 
         <nav className="hidden items-center gap-7 text-sm font-medium text-[#6e6e73] md:flex">
-          <a href="#get-started" className="transition hover:text-[#1d1d1f]">Résumé setup</a>
+          <a href="#get-started" className="transition hover:text-[#1d1d1f]">Resume setup</a>
           <a href="#privacy" className="transition hover:text-[#1d1d1f]">Privacy</a>
           <a href="#plans" className="transition hover:text-[#1d1d1f]">Plans</a>
           <a href="#download" className="transition hover:text-[#1d1d1f]">Install</a>

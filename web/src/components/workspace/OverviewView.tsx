@@ -31,11 +31,11 @@ export default function OverviewView({ profile, applications, isSynced, onNaviga
               {profile.firstName ? `Welcome, ${profile.firstName}` : 'Your career workspace'}
             </h1>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-600">
-              {hasResume ? 'Keep track of applications and decide what to work on next.' : 'Add a résumé to find roles that match the skills you already have.'}
+              {hasResume ? 'Keep track of applications and decide what to work on next.' : 'Add a resume to find roles that match the skills you already have.'}
             </p>
           </div>
           <button type="button" onClick={() => onNavigate(hasResume ? 'jobs' : 'resume')} className="k-primary">
-            {hasResume ? 'Browse jobs' : 'Add a résumé'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            {hasResume ? 'Browse jobs' : 'Add a resume'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </section>
@@ -109,7 +109,7 @@ export default function OverviewView({ profile, applications, isSynced, onNaviga
           <section aria-labelledby="account-tools" className="k-panel p-4 sm:p-5">
             <h2 id="account-tools" className="font-display text-lg font-bold text-slate-950">Your tools</h2>
             <button type="button" className="mt-2 flex min-h-11 w-full items-center gap-2 text-left text-sm font-semibold text-blue-700 hover:underline" onClick={() => onNavigate('resume')}>
-              <FileText className="h-4 w-4 shrink-0" aria-hidden="true" /> {hasResume ? 'Manage résumé' : 'Add a résumé'}
+              <FileText className="h-4 w-4 shrink-0" aria-hidden="true" /> {hasResume ? 'Manage resume' : 'Add a resume'}
             </button>
             <button type="button" className="flex min-h-11 w-full items-center gap-2 text-left text-sm font-semibold text-blue-700 hover:underline" onClick={() => onNavigate('extension')}>
               <Puzzle className="h-4 w-4 shrink-0" aria-hidden="true" /> {isSynced ? 'Manage extension and sync' : 'Set up extension and sync'}

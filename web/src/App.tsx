@@ -300,10 +300,10 @@ export default function App() {
         <div className="mx-auto max-w-[1160px]">
           <div className="mx-auto max-w-[580px] text-center">
             <h2 className="mt-2 font-display text-[32px] font-bold leading-[1.08] tracking-[-0.035em] text-[#1d1d1f] sm:text-[42px]">
-              Your résumé and applications
+              Your resume and applications
             </h2>
             <p className="mt-3 text-[15.5px] leading-[1.6] text-[#6e6e73]">
-              Review what Karyaply reads from your résumé and decide what to submit to employers.
+              Review what Karyaply reads from your resume and decide what to submit to employers.
             </p>
           </div>
 
@@ -312,7 +312,7 @@ export default function App() {
               {
                 icon: Lock,
                 title: 'Browser-based parsing',
-                body: 'Karyaply extracts text from PDF and text résumés directly in your browser.',
+                body: 'Karyaply extracts text from PDF and text resumes directly in your browser.',
               },
               {
                 icon: CheckCircle2,
@@ -322,7 +322,7 @@ export default function App() {
               {
                 icon: ShieldCheck,
                 title: 'File checks before import',
-                body: 'Karyaply checks for readable résumé text before filling in your profile.',
+                body: 'Karyaply checks for readable resume text before filling in your profile.',
               },
             ].map(({ icon: Icon, title, body }) => (
               <div
@@ -391,7 +391,7 @@ export default function App() {
             <span className="font-display font-bold text-[#1d1d1f]">Karyaply</span>
           </p>
           <div className="flex items-center gap-6">
-            <a href="#get-started" className="transition hover:text-[#1d1d1f]">Résumé setup</a>
+            <a href="#get-started" className="transition hover:text-[#1d1d1f]">Resume setup</a>
             <a href="#privacy" className="transition hover:text-[#1d1d1f]">Privacy</a>
             <a href="#download" className="transition hover:text-[#1d1d1f]">Install</a>
           </div>

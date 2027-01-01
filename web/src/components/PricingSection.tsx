@@ -25,12 +25,12 @@ const PLANS: Array<{
     name: 'Free',
     price: '₹0',
     period: 'forever',
-    tagline: 'Get started with résumé review and job discovery.',
+    tagline: 'Get started with resume review and job discovery.',
     features: [
       'View & apply to 5 matched openings',
       '3 ATS score checks per day',
       '3 resume uploads per day',
-      'Résumé feedback',
+      'Resume feedback',
       'Application tracker',
       'Local-first privacy & PDF validation',
     ],
@@ -43,7 +43,7 @@ const PLANS: Array<{
     price: '₹99',
     period: '/ month',
     badge: 'Preview',
-    tagline: 'Preview uncapped matching and résumé checks.',
+    tagline: 'Preview uncapped matching and resume checks.',
     features: [
       'All matched openings unlocked to apply',
       'Unlimited ATS score checks every day',

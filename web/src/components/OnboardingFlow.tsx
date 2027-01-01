@@ -221,9 +221,9 @@ export default function OnboardingFlow({
     'w-full rounded-xl border border-black/10 bg-[#fbfbfd] px-3.5 py-2.5 text-[13.5px] text-[#1d1d1f] placeholder:text-[#a1a1a6] focus:border-[#0071e3] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#0071e3]/10 transition';
 
   return (
-    <section id="get-started" tabIndex={-1} aria-label="Résumé setup" className="scroll-mt-16 bg-slate-50 px-4 py-12 focus:outline-none sm:px-8 sm:py-20">
+    <section id="get-started" tabIndex={-1} aria-label="Resume setup" className="scroll-mt-16 bg-slate-50 px-4 py-12 focus:outline-none sm:px-8 sm:py-20">
       <div className="mx-auto max-w-[960px]">
-        <ol aria-label="Résumé setup steps" className="mb-5 grid grid-cols-2 gap-2 sm:mb-6 sm:grid-cols-4">
+        <ol aria-label="Resume setup steps" className="mb-5 grid grid-cols-2 gap-2 sm:mb-6 sm:grid-cols-4">
           {STEP_META.map((item) => {
             const active = activeStep === item.id;
             const unlocked = item.id === 1 || hasRealResume;
@@ -248,7 +248,7 @@ export default function OnboardingFlow({
           {activeStep === 1 && (
             <div className="animate-fade-up text-center">
               <h2 ref={stepHeading} tabIndex={-1} className="font-display text-2xl font-bold tracking-tight text-slate-950 focus:outline-none sm:text-4xl">
-                Upload your résumé
+                Upload your resume
               </h2>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600">
                 Add a PDF or text file. You can review and edit the details we extract before opening your dashboard.
@@ -277,11 +277,11 @@ export default function OnboardingFlow({
                   {parsing ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <FileUp className="h-5 w-5" aria-hidden="true" />}
                 </span>
                 <button type="button" onClick={() => fileRef.current?.click()} disabled={parsing} className="k-primary">
-                  {parsing ? 'Reading résumé…' : 'Choose a résumé'}
+                  {parsing ? 'Reading resume…' : 'Choose a resume'}
                 </button>
                 <p className="mt-2 text-xs text-slate-600">PDF, TXT, or Markdown. You can also drop a file here.</p>
                 <p className="mt-2 text-xs font-medium text-slate-600" role="status">
-                  {parsing ? 'Reading your résumé in this browser.' : isPro
+                  {parsing ? 'Reading your resume in this browser.' : isPro
                     ? 'Unlimited uploads with Pro preview'
                     : `${Math.max(0, FREE_LIMITS.maxResumeUploadsPerDay - usage.resumeUploads)} of ${FREE_LIMITS.maxResumeUploadsPerDay} free uploads left today`}
                 </p>
@@ -289,7 +289,7 @@ export default function OnboardingFlow({
 
               {parseError && (
                 <div role="alert" className="mx-auto mt-4 max-w-[560px] animate-pop-in rounded-2xl border-2 border-red-300 bg-red-50 px-4 py-3 text-left text-red-700">
-                  <p className="text-[13.5px] font-bold text-red-700">Could not read this résumé</p>
+                  <p className="text-[13.5px] font-bold text-red-700">Could not read this resume</p>
                   <p className="mt-0.5 text-[12.5px] text-red-600">{parseError}</p>
                 </div>
               )}
@@ -318,7 +318,7 @@ export default function OnboardingFlow({
                       <div>
                         {validation.status === 'rejected' && (
                           <p className="text-[12px] font-bold uppercase tracking-wide text-red-600">
-                            Could not read this résumé
+                            Could not read this resume
                           </p>
                         )}
                         <p className="font-display text-[14.5px] font-bold">{validation.title}</p>
@@ -379,7 +379,7 @@ export default function OnboardingFlow({
               {(!profile.resumeFileName || profile.resumeFileName === 'sample-btech-resume.pdf') && (
                 <div className="mt-5">
                   <button type="button" onClick={handleUseSample} className="k-secondary" disabled={parsing}>
-                    Try a sample résumé
+                    Try a sample resume
                   </button>
                 </div>
               )}
@@ -513,7 +513,7 @@ export default function OnboardingFlow({
           {activeStep === 3 && (
             <div className="animate-fade-up">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-[#0071e3]/10 px-3 py-1 font-display text-[11.5px] font-bold uppercase tracking-[0.08em] text-[#0071e3]">
-                Optional résumé check
+                Optional resume check
               </div>
               <h2 ref={stepHeading} tabIndex={-1} className="scroll-mt-20 focus:outline-none mt-3 font-display text-[28px] font-bold tracking-[-0.03em] text-[#1d1d1f] sm:text-[34px]">
                 Your ATS readiness score
@@ -748,7 +748,7 @@ export default function OnboardingFlow({
                     Top jobs matching your resume
                   </h2>
                   <p className="mt-1 text-[14.5px] text-[#6e6e73]">
-                    Live internships and early-career roles in India, ranked by your résumé skills.
+                    Live internships and early-career roles in India, ranked by your resume skills.
                   </p>
                 </div>
                 <button
