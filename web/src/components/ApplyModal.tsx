@@ -35,7 +35,6 @@ export default function ApplyModal({
       `Hi ${job?.company ?? ''} Team, I am a ${profile.degree || 'B.Tech'} student (${profile.graduationYear || '2027'}) experienced with ${profile.skills.slice(0, 4).join(', ') || 'full-stack development'}. I would love to contribute to the ${job?.role ?? 'internship'} role.`
   );
   const [submitting, setSubmitting] = useState(false);
-  const [portalOpened, setPortalOpened] = useState(false);
   const [error, setError] = useState('');
   const [confirmationId, setConfirmationId] = useState('');
   const [copiedKey, setCopiedKey] = useState('');
@@ -79,7 +78,7 @@ export default function ApplyModal({
         company: job.company,
         role: job.role,
         url: '',
-        location: `${job.location} (${job.mode})`,
+        location: job.location,
         status: 'applied',
         matchScore: job.matchScore,
         notes: `Submitted via Karyaply Direct · Ref ${res.confirmationId.slice(0, 8)}`,
@@ -95,19 +94,13 @@ export default function ApplyModal({
     }
   }
 
-  function openExternalPortal() {
-    if (!job?.applyUrl) return;
-    window.open(job.applyUrl, '_blank', 'noopener,noreferrer');
-    setPortalOpened(true);
-  }
-
   async function confirmExternalSubmitted() {
     if (!job) return;
     await onRecordApplication({
       company: job.company,
       role: job.role,
       url: job.applyUrl,
-      location: `${job.location} (${job.mode})`,
+      location: job.location,
       status: 'applied',
       matchScore: job.matchScore,
       notes: 'Confirmed submitted on official company portal.',
@@ -121,10 +114,10 @@ export default function ApplyModal({
       company: job.company,
       role: job.role,
       url: job.applyUrl,
-      location: `${job.location} (${job.mode})`,
+      location: job.location,
       status: 'saved',
       matchScore: job.matchScore,
-      notes: `${job.stipend} · Saved to apply later`,
+      notes: 'Saved to apply later',
     });
     onClose();
   }
@@ -161,7 +154,7 @@ export default function ApplyModal({
               {job.role}
             </h3>
             <p className="text-[13.5px] text-[#6e6e73]">
-              {job.company} · {job.stipend} · <span className="font-semibold text-[#1d1d1f]">{job.matchScore}% match</span>
+              {job.company} · <span className="font-semibold text-[#1d1d1f]">{job.matchScore}% match</span>
             </p>
           </div>
           <button
@@ -246,7 +239,7 @@ export default function ApplyModal({
           /* Honest External Official Portal Flow */
           <div className="mt-5 space-y-4">
             <div className="rounded-2xl bg-[#f5f5f7] p-4 text-[12.5px] leading-relaxed text-[#424245]">
-              <strong className="text-[#1d1d1f]">No fake submissions:</strong> {job.company} requires applying on their official portal. Copy your details below (or use our Chrome extension for 1-click autofill), submit there, and then confirm back here.
+              Copy your details or use the Chrome extension to autofill the form. Submit on {job.company}’s site, then confirm here to update your tracker.
             </div>
 
             <div className="space-y-1.5">
@@ -271,46 +264,37 @@ export default function ApplyModal({
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={openExternalPortal}
+            <a
+              href={job.applyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0071e3] py-3 text-[13.5px] font-semibold text-white hover:bg-[#0077ed]"
             >
-              Open Official {job.company} Portal
+              Open the job posting
               <ExternalLink className="h-4 w-4" />
-            </button>
+            </a>
 
-            {portalOpened ? (
-              <div className="rounded-2xl border border-[#0071e3]/25 bg-[#0071e3]/[0.04] p-4 space-y-2.5">
-                <p className="text-[12.5px] font-semibold text-[#1d1d1f]">
-                  Did you finish submitting on {job.company}’s portal?
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={confirmExternalSubmitted}
-                    className="flex-1 rounded-full bg-emerald-600 py-2 text-[12.5px] font-semibold text-white hover:bg-emerald-700"
-                  >
-                    Yes, I Applied ✓
-                  </button>
-                  <button
-                    type="button"
-                    onClick={saveForLater}
-                    className="flex-1 rounded-full border border-black/10 bg-white py-2 text-[12.5px] font-medium text-[#1d1d1f] hover:bg-[#f5f5f7]"
-                  >
-                    Not Yet, Save
-                  </button>
-                </div>
+            <div className="rounded-2xl border border-[#0071e3]/25 bg-[#0071e3]/[0.04] p-4 space-y-2.5">
+              <p className="text-[12.5px] font-semibold text-[#1d1d1f]">
+                Did you finish submitting on {job.company}’s portal?
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={confirmExternalSubmitted}
+                  className="flex-1 rounded-full bg-emerald-600 py-2 text-[12.5px] font-semibold text-white hover:bg-emerald-700"
+                >
+                  Yes, I Applied ✓
+                </button>
+                <button
+                  type="button"
+                  onClick={saveForLater}
+                  className="flex-1 rounded-full border border-black/10 bg-white py-2 text-[12.5px] font-medium text-[#1d1d1f] hover:bg-[#f5f5f7]"
+                >
+                  Not Yet, Save
+                </button>
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={saveForLater}
-                className="w-full text-center text-[12px] font-medium text-[#6e6e73] hover:text-[#1d1d1f]"
-              >
-                Or save to tracker for later
-              </button>
-            )}
+            </div>
           </div>
         )}
       </div>

@@ -27,7 +27,7 @@ const PLANS: Array<{
     period: 'forever',
     tagline: 'Try Karyaply with daily limits before upgrading.',
     features: [
-      'View & apply to 5 matched companies',
+      'View & apply to 5 matched openings',
       '3 ATS score checks per day',
       '3 resume uploads per day',
       'Basic Remark & Solution feedback',
@@ -45,7 +45,7 @@ const PLANS: Array<{
     badge: 'Most Flexible',
     tagline: 'Unlimited power for active internship & placement hunting.',
     features: [
-      'All matched companies unlocked to apply',
+      'All matched openings unlocked to apply',
       'Unlimited ATS score checks every day',
       'Unlimited resume uploads',
       'Full Remark, Solution & copyable rewrites',
@@ -67,7 +67,7 @@ const PLANS: Array<{
     features: [
       'Everything in the ₹99/month plan',
       '2 full months validity (25% off)',
-      'All matched companies unlocked',
+      'All matched openings unlocked',
       'Unlimited ATS checks & resume uploads',
       'Priority Direct Partner / Campus drives',
       'Early access to new AI tools & templates',
@@ -89,7 +89,7 @@ export function PricingSection({ currentPlan, onStartFree, onSelectPlan }: Prici
             Simple student pricing.
           </h2>
           <p className="mt-3 text-[15.5px] leading-[1.6] text-[#6e6e73]">
-            Start free with daily limits. Upgrade anytime for unlimited companies, ATS checks, and resume uploads. Razorpay checkout coming soon.
+            Start free with daily limits. Upgrade anytime for unlimited openings, ATS checks, and resume uploads. Razorpay checkout coming soon.
           </p>
         </div>
 
@@ -214,7 +214,7 @@ export function ProUpgradeModal({
               {limitMessage ? 'Daily limit reached' : 'Unlock unlimited access'}
             </h3>
             <p className="mt-1 text-[13px] leading-relaxed text-[#6e6e73]">
-              {limitMessage || 'Choose a student plan below to unlock all companies, unlimited ATS checks, and unlimited resume uploads.'}
+              {limitMessage || 'Choose a student plan below to unlock all openings, unlimited ATS checks, and unlimited resume uploads.'}
             </p>
           </div>
           <button

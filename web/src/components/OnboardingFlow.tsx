@@ -6,17 +6,17 @@ import {
   Check,
   CheckCircle2,
   Copy,
-  ExternalLink,
   FileUp,
   Lightbulb,
   Loader2,
-  MapPin,
-  Send,
   Sparkles,
   TrendingUp,
   X,
 } from 'lucide-react';
-import { rankJobsForSkills, type RankedJob } from '../data/jobsCatalog';
+import type { RankedJob } from '../data/jobsCatalog';
+import { useLiveJobs } from '../hooks/useLiveJobs';
+import LiveJobCard from './LiveJobCard';
+import LiveJobsStatus from './LiveJobsStatus';
 import { auditResumeProfile } from '../lib/resumeAudit';
 import { extractResumeFileText, parseResumeIntoProfile } from '../lib/resumeParser';
 import {
@@ -39,7 +39,7 @@ import { DEMO_PROFILE, EMPTY_PROFILE, type UserProfile } from '../types/app';
 interface Props {
   initialProfile: UserProfile;
   planTier: PlanTier;
-  appliedJobKeys: Set<string>;
+  appliedJobUrls: Set<string>;
   onProfileChange: (profile: UserProfile) => void;
   onApplyJob: (job: RankedJob) => void;
   onFinishToDashboard: () => void;
@@ -56,7 +56,7 @@ const STEP_META = [
 export default function OnboardingFlow({
   initialProfile,
   planTier,
-  appliedJobKeys,
+  appliedJobUrls,
   onProfileChange,
   onApplyJob,
   onFinishToDashboard,
@@ -74,7 +74,6 @@ export default function OnboardingFlow({
   const fileRef = useRef<HTMLInputElement>(null);
 
   const audit = useMemo(() => auditResumeProfile(profile), [profile]);
-  const rankedJobs = useMemo(() => rankJobsForSkills(profile.skills), [profile.skills]);
 
   function updateField<K extends keyof UserProfile>(key: K, value: UserProfile[K]) {
     setProfile((prev) => {
@@ -91,8 +90,6 @@ export default function OnboardingFlow({
 
   const isPro = isProPlan(planTier);
   const usage = getDailyUsage();
-  const visibleJobs = isPro ? rankedJobs.slice(0, 6) : rankedJobs.slice(0, FREE_LIMITS.maxCompanies);
-  const lockedCount = isPro ? 0 : Math.max(0, rankedJobs.length - FREE_LIMITS.maxCompanies);
 
   async function handleFile(file: File) {
     setParseError('');
@@ -195,6 +192,10 @@ export default function OnboardingFlow({
   const hasRealResume =
     justUploaded || (Boolean(profile.resumeFileName) && profile.resumeFileName !== 'sample-resume.txt');
   const activeStep: 1 | 2 | 3 | 4 = hasRealResume ? step : 1;
+  const feed = useLiveJobs(activeStep === 4, profile.skills);
+  const rankedJobs = feed.jobs.filter((job) => job.isIndia);
+  const visibleJobs = rankedJobs.slice(0, isPro ? 6 : FREE_LIMITS.maxCompanies);
+  const lockedCount = isPro ? 0 : rankedJobs.length - visibleJobs.length;
   const radius = 56;
   const circ = 2 * Math.PI * radius;
   const offset = circ - (audit.score / 100) * circ;
@@ -774,7 +775,7 @@ export default function OnboardingFlow({
                     Top jobs matching your resume
                   </h2>
                   <p className="mt-1 text-[14.5px] text-[#6e6e73]">
-                    Ranked by live skill overlap with your {profile.skills.length} parsed skills. Apply directly on each company’s official careers portal.
+                    Live internships and early-career roles in India, ranked by your résumé skills.
                   </p>
                 </div>
                 <button
@@ -787,147 +788,32 @@ export default function OnboardingFlow({
                 </button>
               </div>
 
-              <div className="mt-6 grid gap-4 md:grid-cols-2">
-                {visibleJobs.map((job) => {
-                  const isApplied = appliedJobKeys.has(`${job.company.toLowerCase()}::${job.role.toLowerCase()}`);
-                  const isDirect = job.applyChannel === 'direct';
-                  return (
-                    <div
-                      key={job.id}
-                      className="card-lift flex flex-col justify-between rounded-2xl border border-black/[0.07] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)]"
-                    >
-                      <div>
-                        {/* Header badge row */}
-                        <div className="flex items-center justify-between gap-2 border-b border-black/[0.05] pb-3">
-                          <div className="flex items-center gap-2">
-                            {isDirect ? (
-                              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-emerald-800">
-                                Direct Submit
-                              </span>
-                            ) : (
-                              <span className="rounded-full bg-[#f5f5f7] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#6e6e73]">
-                                {job.type}
-                              </span>
-                            )}
-                          </div>
-                          <span
-                            className={`shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ${
-                              job.matchScore >= 70
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : job.matchScore >= 45
-                                ? 'bg-blue-50 text-[#0071e3]'
-                                : 'bg-zinc-100 text-zinc-700'
-                            }`}
-                          >
-                            {job.matchScore}% match
-                          </span>
-                        </div>
-
-                        {/* Structured key-value details */}
-                        <dl className="mt-3.5 space-y-2 text-[13px]">
-                          <div className="grid grid-cols-[84px_1fr] items-baseline gap-2">
-                            <dt className="text-[11.5px] font-medium text-[#86868b]">Company</dt>
-                            <dd className="font-semibold text-[#0071e3]">{job.company}</dd>
-                          </div>
-                          <div className="grid grid-cols-[84px_1fr] items-baseline gap-2">
-                            <dt className="text-[11.5px] font-medium text-[#86868b]">Job</dt>
-                            <dd className="font-display font-bold text-[#1d1d1f]">{job.role}</dd>
-                          </div>
-                          <div className="grid grid-cols-[84px_1fr] items-baseline gap-2">
-                            <dt className="text-[11.5px] font-medium text-[#86868b]">Location</dt>
-                            <dd className="inline-flex items-center gap-1 text-[#424245]">
-                              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#86868b]" />
-                              {job.location} · {job.mode}
-                            </dd>
-                          </div>
-                          <div className="grid grid-cols-[84px_1fr] items-baseline gap-2">
-                            <dt className="text-[11.5px] font-medium text-[#86868b]">Stipend</dt>
-                            <dd className="font-semibold text-[#1d1d1f]">{job.stipend}</dd>
-                          </div>
-                        </dl>
-
-                        {/* Required Skills */}
-                        <div className="mt-4 border-t border-black/[0.05] pt-3">
-                          <div className="mb-2 flex items-center justify-between text-[11px]">
-                            <span className="font-semibold uppercase tracking-wide text-[#6e6e73]">
-                              Required Skills
-                            </span>
-                            <span className="font-mono text-[#86868b]">
-                              {job.matchedSkills.length}/{job.skills.length} matched
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {job.matchedSkills.map((s) => (
-                              <span key={s} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
-                                <Check className="h-2.5 w-2.5" />
-                                {s}
-                              </span>
-                            ))}
-                            {job.missingSkills.map((s) => (
-                              <span key={s} className="rounded-full bg-[#f5f5f7] px-2.5 py-0.5 text-[11px] font-medium text-[#6e6e73]">
-                                + {s}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 pt-2">
-                        <button
-                          type="button"
-                          disabled={isApplied}
-                          onClick={() => onApplyJob(job)}
-                          className={`btn-sheen inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-[12.5px] font-semibold transition ${
-                            isApplied
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : isDirect
-                              ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                              : 'bg-[#0071e3] text-white hover:bg-[#0077ed]'
-                          }`}
-                        >
-                          {isApplied ? (
-                            <>
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              Applied
-                            </>
-                          ) : isDirect ? (
-                            <>
-                              <Send className="h-3.5 w-3.5" />
-                              Direct Apply
-                            </>
-                          ) : (
-                            <>
-                              Apply Now
-                              <ExternalLink className="h-3.5 w-3.5" />
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+              <div className="mt-6">
+                <LiveJobsStatus {...feed} empty={rankedJobs.length === 0} region="in India" />
+              </div>
+              <div className="mt-4 grid gap-4 md:grid-cols-2">
+                {visibleJobs.map((job) => (
+                  <LiveJobCard key={job.id} job={job} isApplied={appliedJobUrls.has(job.applyUrl)} onTrack={onApplyJob} />
+                ))}
 
                 {lockedCount > 0 && (
                   <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#0071e3]/35 bg-[#0071e3]/[0.03] p-6 text-center">
                     <p className="font-display text-[17px] font-bold text-[#1d1d1f]">
-                      +{lockedCount} more matched companies locked
+                      +{lockedCount} more openings
                     </p>
                     <p className="mt-1.5 max-w-[260px] text-[12.5px] leading-relaxed text-[#6e6e73]">
-                      Free plan includes top 5 companies. Upgrade to ₹99/mo or ₹149/2 mo to unlock every match.
+                      The free plan shows up to {FREE_LIMITS.maxCompanies} openings at a time. Upgrade to ₹99/mo or ₹149/2 mo to unlock every match.
                     </p>
                     <button
                       type="button"
-                      onClick={() => onOpenPro(`Free plan shows top ${FREE_LIMITS.maxCompanies} companies. Subscribe to ₹99/mo or ₹149/2 mo to unlock all ${rankedJobs.length} companies.`)}
+                      onClick={() => onOpenPro(`Free plan shows top ${FREE_LIMITS.maxCompanies} openings. Subscribe to ₹99/mo or ₹149/2 mo to unlock all ${rankedJobs.length} openings.`)}
                       className="btn-sheen mt-4 rounded-full bg-[#0071e3] px-5 py-2 text-[12.5px] font-semibold text-white hover:bg-[#0077ed]"
                     >
-                      Unlock All Companies
+                      Unlock all openings
                     </button>
                   </div>
                 )}
               </div>
-              <p className="mt-3 text-center text-[11.5px] text-[#86868b]">
-                Tech stacks reflect publicly reported engineering stacks. Stipends marked (Est.) are indicative — verify live terms on each company’s official portal.
-              </p>
 
               <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl bg-[#1d1d1f] p-6 text-white sm:flex-row">
                 <div>

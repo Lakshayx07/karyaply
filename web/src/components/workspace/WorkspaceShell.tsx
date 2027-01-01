@@ -155,8 +155,8 @@ export default function WorkspaceShell({
             </p>
             <p className="mt-1 text-[12px] leading-relaxed text-[#6e6e73]">
               {planTier === 'free'
-                ? '5 companies · 3 ATS checks/day · 3 resume uploads/day.'
-                : 'All companies unlocked · Unlimited ATS checks & resume uploads.'}
+                ? '5 openings · 3 ATS checks/day · 3 resume uploads/day.'
+                : 'All openings unlocked · Unlimited ATS checks & resume uploads.'}
             </p>
             {planTier === 'free' && (
               <button

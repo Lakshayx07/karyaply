@@ -71,12 +71,12 @@ export default function App() {
   const downloadReveal = useReveal();
   const pwa = usePwaInstall();
 
-  const appliedJobKeys = useMemo(
+  const appliedJobUrls = useMemo(
     () =>
       new Set(
         applications
           .filter((a) => a.status !== 'saved')
-          .map((a) => `${a.company.toLowerCase()}::${a.role.toLowerCase()}`)
+          .map((a) => a.url)
       ),
     [applications]
   );
@@ -361,7 +361,7 @@ export default function App() {
       <OnboardingFlow
         initialProfile={profile}
         planTier={planTier}
-        appliedJobKeys={appliedJobKeys}
+        appliedJobUrls={appliedJobUrls}
         onProfileChange={(next) => {
           setProfile(next);
           persistProfile(next);
