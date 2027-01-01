@@ -38,18 +38,21 @@ export default function OverviewView({ profile, applications, onNavigate }: Prop
       </section>
 
       {applications.length > 0 && (
-        <div aria-label="Application status shortcuts" className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-          {stages.map(({ label, status }) => {
-            const count = applications.filter((application) => application.status === status).length;
-            return (
-              <button key={status} type="button" onClick={() => onNavigate('tracker', status)}
-                className="k-panel flex min-h-[74px] items-center justify-between gap-2 p-3 text-left hover:border-blue-300 sm:p-4">
-                <span className="text-sm font-medium text-slate-700">{label}</span>
-                <span className="font-display text-xl font-bold tabular-nums text-slate-950">{count}</span>
-              </button>
-            );
-          })}
-        </div>
+        <section aria-label="Current tracker statuses">
+          <p className="mb-2 text-xs font-medium text-slate-600">Counts reflect each job’s current tracker status.</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+            {stages.map(({ label, status }) => {
+              const count = applications.filter((application) => application.status === status).length;
+              return (
+                <button key={status} type="button" onClick={() => onNavigate('tracker', status)}
+                  className="k-panel flex min-h-[74px] items-center justify-between gap-2 p-3 text-left hover:border-blue-300 sm:p-4">
+                  <span className="text-sm font-medium text-slate-700">{label}</span>
+                  <span className="font-display text-xl font-bold tabular-nums text-slate-950">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">

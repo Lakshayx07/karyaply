@@ -1,4 +1,5 @@
-import { ExternalLink, MapPin } from 'lucide-react';
+import { useState } from 'react';
+import { Bookmark, Check, ExternalLink, MapPin } from 'lucide-react';
 import type { RankedJob } from '../data/jobsCatalog';
 import { STATUS_META, type ApplicationStatus } from '../types/app';
 
@@ -8,13 +9,27 @@ const updatedDate = new Intl.DateTimeFormat('en-IN', {
 
 interface Props {
   job: RankedJob;
-  isApplied?: boolean;
   trackingStatus?: ApplicationStatus;
-  onSave?: () => Promise<void>;
+  onSave: (job: RankedJob) => Promise<void>;
   onTrack: (job: RankedJob) => void;
 }
 
-export default function LiveJobCard({ job, isApplied, trackingStatus, onSave, onTrack }: Props) {
+export default function LiveJobCard({ job, trackingStatus, onSave, onTrack }: Props) {
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+
+  async function save() {
+    setSaving(true);
+    setSaveError(false);
+    try {
+      await onSave(job);
+    } catch {
+      setSaveError(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <article className="card-lift flex min-w-0 flex-col justify-between rounded-3xl border border-black/[0.06] bg-white p-4 sm:p-5">
       <div>
@@ -63,20 +78,30 @@ export default function LiveJobCard({ job, isApplied, trackingStatus, onSave, on
           Apply Now
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
-        {(trackingStatus || isApplied) && (
-          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_META[trackingStatus ?? 'applied'].badge}`}>
-            {STATUS_META[trackingStatus ?? 'applied'].label}
+        {trackingStatus ? (
+          <span role="status" className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ${STATUS_META[trackingStatus].badge}`}>
+            {trackingStatus === 'saved' && <Check className="h-4 w-4" aria-hidden="true" />}
+            {STATUS_META[trackingStatus].label}
           </span>
+        ) : (
+          <button
+            type="button"
+            onClick={save}
+            disabled={saving}
+            aria-label={`Save job: ${job.role} at ${job.company}`}
+            className="k-secondary px-3"
+          >
+            <Bookmark className="h-4 w-4" aria-hidden="true" />
+            {saving ? 'Saving…' : 'Save job'}
+          </button>
         )}
-        {!trackingStatus && !isApplied && onSave && (
-          <button type="button" onClick={onSave} aria-label={`Save ${job.role} at ${job.company}`} className="min-h-11 text-sm font-semibold text-blue-700 hover:underline">Save</button>
-        )}
-        {!isApplied && (!trackingStatus || trackingStatus === 'saved') && (
+        {(!trackingStatus || trackingStatus === 'saved') && (
           <button type="button" onClick={() => onTrack(job)} className="min-h-11 text-[12.5px] font-semibold text-blue-700 hover:underline">
-            {onSave ? 'Track application' : 'Quick-Apply & Track'}
+            Track application
           </button>
         )}
       </div>
+      {saveError && <p role="alert" className="mt-2 text-sm text-rose-800">Could not save this job. Try again.</p>}
     </article>
   );
 }

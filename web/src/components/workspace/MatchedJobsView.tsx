@@ -3,13 +3,13 @@ import { Search } from 'lucide-react';
 import type { RankedJob } from '../../data/jobsCatalog';
 import { useLiveJobs } from '../../hooks/useLiveJobs';
 import { FREE_LIMITS, isProPlan, type PlanTier } from '../../lib/usageLimits';
-import type { ApplicationRecord, UserProfile } from '../../types/app';
+import type { ApplicationStatus, UserProfile } from '../../types/app';
 import LiveJobCard from '../LiveJobCard';
 import LiveJobsStatus from '../LiveJobsStatus';
 
 interface Props {
   profile: UserProfile;
-  applications: ApplicationRecord[];
+  jobTracking: ReadonlyMap<string, ApplicationStatus>;
   planTier: PlanTier;
   onApplyJob: (job: RankedJob) => void;
   onSaveJob: (job: RankedJob) => Promise<void>;
@@ -19,15 +19,13 @@ interface Props {
 
 const MODES = ['all', 'Remote', 'Hybrid', 'On-site'] as const;
 
-export default function MatchedJobsView({ profile, applications, planTier, onApplyJob, onSaveJob, onOpenResume, onOpenPro }: Props) {
+export default function MatchedJobsView({ profile, jobTracking, planTier, onApplyJob, onSaveJob, onOpenResume, onOpenPro }: Props) {
   const [query, setQuery] = useState('');
-  const [saveError, setSaveError] = useState('');
   const [region, setRegion] = useState<'india' | 'international'>('india');
   const [newestFirst, setNewestFirst] = useState(false);
   const [modeFilter, setModeFilter] = useState<typeof MODES[number]>('all');
   const hasResume = Boolean(profile.resumeFileName) || profile.skills.length > 0;
   const feed = useLiveJobs(hasResume, profile.skills);
-  const tracking = new Map(applications.filter((app) => app.url).map((app) => [app.url, app.status]));
   const search = query.trim().toLowerCase();
   const indiaCount = feed.jobs.filter((job) => job.isIndia).length;
   const internationalCount = feed.jobs.length - indiaCount;
@@ -98,22 +96,14 @@ export default function MatchedJobsView({ profile, applications, planTier, onApp
             </label>
           </div>
           <LiveJobsStatus {...feed} empty={ranked.length === 0} filtered={Boolean(search) || modeFilter !== 'all'} region={region === 'india' ? 'in India' : 'outside India'} />
-          {saveError && <p role="alert" className="text-sm text-rose-800">{saveError}</p>}
           <div className="grid gap-4 md:grid-cols-2">
             {visibleJobs.map((job) => (
               <LiveJobCard
                 key={job.id}
                 job={job}
                 onTrack={onApplyJob}
-                trackingStatus={tracking.get(job.applyUrl)}
-                onSave={async () => {
-                  try {
-                    await onSaveJob(job);
-                    setSaveError('');
-                  } catch {
-                    setSaveError('Could not save this role in your tracker. Try again.');
-                  }
-                }}
+                trackingStatus={jobTracking.get(job.applyUrl)}
+                onSave={onSaveJob}
               />
             ))}
             {lockedCount > 0 && (

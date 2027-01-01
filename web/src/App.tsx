@@ -58,15 +58,12 @@ export default function App() {
 
   const pwa = usePwaInstall();
 
-  const appliedJobUrls = useMemo(
-    () =>
-      new Set(
-        applications
-          .filter((a) => a.status !== 'saved')
-          .map((a) => a.url)
-      ),
-    [applications]
-  );
+  const jobTracking = useMemo(() => new Map(
+    [...applications]
+      .filter((app) => app.url)
+      .sort((a, b) => (a.updatedAt || a.appliedAt).localeCompare(b.updatedAt || b.appliedAt))
+      .map((app) => [app.url, app.status]),
+  ), [applications]);
 
   async function saveProfile(next: UserProfile) {
     persistProfile(next);
@@ -232,6 +229,7 @@ export default function App() {
         <WorkspaceShell
           profile={profile}
           applications={applications}
+          jobTracking={jobTracking}
           settings={settings}
           planTier={planTier}
           onSaveProfile={saveProfile}
@@ -311,7 +309,8 @@ export default function App() {
       <OnboardingFlow
         initialProfile={profile}
         planTier={planTier}
-        appliedJobUrls={appliedJobUrls}
+        jobTracking={jobTracking}
+        onSaveJob={saveJob}
         onProfileChange={(next) => {
           setProfile(next);
           persistProfile(next);

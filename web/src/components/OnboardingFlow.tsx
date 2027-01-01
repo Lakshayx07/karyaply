@@ -32,12 +32,13 @@ import {
   recordResumeUpload,
   type PlanTier,
 } from '../lib/usageLimits';
-import { DEMO_PROFILE, EMPTY_PROFILE, type UserProfile } from '../types/app';
+import { DEMO_PROFILE, EMPTY_PROFILE, type ApplicationStatus, type UserProfile } from '../types/app';
 
 interface Props {
   initialProfile: UserProfile;
   planTier: PlanTier;
-  appliedJobUrls: Set<string>;
+  jobTracking: ReadonlyMap<string, ApplicationStatus>;
+  onSaveJob: (job: RankedJob) => Promise<void>;
   onProfileChange: (profile: UserProfile) => void;
   onApplyJob: (job: RankedJob) => void;
   onFinishToDashboard: () => void;
@@ -54,7 +55,8 @@ const STEP_META = [
 export default function OnboardingFlow({
   initialProfile,
   planTier,
-  appliedJobUrls,
+  jobTracking,
+  onSaveJob,
   onProfileChange,
   onApplyJob,
   onFinishToDashboard,
@@ -435,7 +437,7 @@ export default function OnboardingFlow({
               </div>
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 {visibleJobs.map((job) => (
-                  <LiveJobCard key={job.id} job={job} isApplied={appliedJobUrls.has(job.applyUrl)} onTrack={onApplyJob} />
+                  <LiveJobCard key={job.id} job={job} trackingStatus={jobTracking.get(job.applyUrl)} onSave={onSaveJob} onTrack={onApplyJob} />
                 ))}
 
                 {lockedCount > 0 && (

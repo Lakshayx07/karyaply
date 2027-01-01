@@ -12,6 +12,7 @@ import TrackerView from './TrackerView';
 interface Props {
   profile: UserProfile;
   applications: ApplicationRecord[];
+  jobTracking: ReadonlyMap<string, ApplicationStatus>;
   settings: WebSettings;
   planTier: PlanTier;
   onSaveProfile: (next: UserProfile) => Promise<void>;
@@ -35,7 +36,7 @@ const NAV_ITEMS = [
 ] as const;
 
 export default function WorkspaceShell({
-  profile, applications, settings, planTier, onSaveProfile, onSaveSettings, onSaveApplication, onSaveJob,
+  profile, applications, jobTracking, settings, planTier, onSaveProfile, onSaveSettings, onSaveApplication, onSaveJob,
   onUpdateStatus, onDeleteApplication, onSyncApplications, onBackToLanding, onOpenPro, onApplyJob, onSignOut,
 }: Props) {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
@@ -91,7 +92,7 @@ export default function WorkspaceShell({
 
         <main ref={mainRef} tabIndex={-1} className="min-w-0 pb-12 focus:outline-none">
           {activeTab === 'overview' && <OverviewView profile={profile} applications={applications} onNavigate={navigate} />}
-          {activeTab === 'jobs' && <MatchedJobsView profile={profile} applications={applications} planTier={planTier} onApplyJob={onApplyJob} onSaveJob={onSaveJob} onOpenResume={() => navigate('resume')} onOpenPro={onOpenPro} />}
+          {activeTab === 'jobs' && <MatchedJobsView profile={profile} jobTracking={jobTracking} planTier={planTier} onApplyJob={onApplyJob} onSaveJob={onSaveJob} onOpenResume={() => navigate('resume')} onOpenPro={onOpenPro} />}
           {activeTab === 'tracker' && <TrackerView key={trackerStatus} applications={applications} initialStatus={trackerStatus} onSave={onSaveApplication} onUpdateStatus={onUpdateStatus} onDelete={onDeleteApplication} />}
           {activeTab === 'resume' && <ResumeView profile={profile} planTier={planTier} onSave={onSaveProfile} onOpenPro={onOpenPro} />}
           {activeTab === 'settings' && <ExtensionView settings={settings} profile={profile} applications={applications} planTier={planTier} onSaveSettings={onSaveSettings} onSaveProfile={onSaveProfile} onSyncApplications={onSyncApplications} onOpenPro={onOpenPro} onSignOut={onSignOut} />}
