@@ -1,5 +1,6 @@
 import { ExternalLink, MapPin } from 'lucide-react';
 import type { RankedJob } from '../data/jobsCatalog';
+import { STATUS_META, type ApplicationStatus } from '../types/app';
 
 const updatedDate = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata',
@@ -7,11 +8,13 @@ const updatedDate = new Intl.DateTimeFormat('en-IN', {
 
 interface Props {
   job: RankedJob;
-  isApplied: boolean;
+  isApplied?: boolean;
+  trackingStatus?: ApplicationStatus;
+  onSave?: () => Promise<void>;
   onTrack: (job: RankedJob) => void;
 }
 
-export default function LiveJobCard({ job, isApplied, onTrack }: Props) {
+export default function LiveJobCard({ job, isApplied, trackingStatus, onSave, onTrack }: Props) {
   return (
     <article className="card-lift flex min-w-0 flex-col justify-between rounded-3xl border border-black/[0.06] bg-white p-4 sm:p-5">
       <div>
@@ -60,11 +63,17 @@ export default function LiveJobCard({ job, isApplied, onTrack }: Props) {
           Apply Now
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
-        {isApplied ? (
-          <span className="text-[12.5px] font-semibold text-emerald-700">Applied</span>
-        ) : (
-          <button type="button" onClick={() => onTrack(job)} className="min-h-11 text-[12.5px] font-semibold text-[#0071e3] hover:underline">
-            Quick-Apply &amp; Track
+        {(trackingStatus || isApplied) && (
+          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_META[trackingStatus ?? 'applied'].badge}`}>
+            {STATUS_META[trackingStatus ?? 'applied'].label}
+          </span>
+        )}
+        {!trackingStatus && !isApplied && onSave && (
+          <button type="button" onClick={onSave} aria-label={`Save ${job.role} at ${job.company}`} className="min-h-11 text-sm font-semibold text-blue-700 hover:underline">Save</button>
+        )}
+        {!isApplied && (!trackingStatus || trackingStatus === 'saved') && (
+          <button type="button" onClick={() => onTrack(job)} className="min-h-11 text-[12.5px] font-semibold text-blue-700 hover:underline">
+            {onSave ? 'Track application' : 'Quick-Apply & Track'}
           </button>
         )}
       </div>

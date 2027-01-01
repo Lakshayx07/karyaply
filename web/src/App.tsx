@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Download,
@@ -15,6 +15,7 @@ import OnboardingFlow from './components/OnboardingFlow';
 import { PricingSection, ProUpgradeModal } from './components/PricingSection';
 import WorkspaceShell from './components/workspace/WorkspaceShell';
 import type { RankedJob } from './data/jobsCatalog';
+import { apiDeleteApplication } from './lib/api';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import {
   getPlatformOption,
@@ -34,7 +35,7 @@ import {
   setOnboarded,
   type PlanTier,
 } from './lib/storage';
-import type { ApplicationRecord, ApplicationStatus, AuthUser, UserProfile, WebSettings } from './types/app';
+import type { ApplicationDraft, ApplicationRecord, ApplicationStatus, AuthUser, UserProfile, WebSettings } from './types/app';
 
 export default function App() {
   const detectedId = useMemo(() => detectPlatform(), []);
@@ -42,6 +43,7 @@ export default function App() {
   const [view, setView] = useState<'landing' | 'dashboard'>('landing');
   const [profile, setProfile] = useState<UserProfile>(() => loadProfile());
   const [applications, setApplications] = useState<ApplicationRecord[]>(() => loadApplications());
+  const currentApplications = useRef(applications);
   const [settings, setSettings] = useState<WebSettings>(() => loadSettings());
   const [planTier, setPlanTier] = useState<PlanTier>(() => loadPlanTier());
   const [modalPlatform, setModalPlatform] = useState<PlatformOption | null>(null);
@@ -67,8 +69,8 @@ export default function App() {
   );
 
   async function saveProfile(next: UserProfile) {
-    setProfile(next);
     persistProfile(next);
+    setProfile(next);
   }
 
   function saveSettings(next: WebSettings) {
@@ -76,37 +78,66 @@ export default function App() {
     persistSettings(next);
   }
 
-  async function addApplication(input: Omit<ApplicationRecord, 'id' | 'appliedAt' | 'updatedAt'>) {
+  function saveApplications(next: ApplicationRecord[]) {
+    persistApplications(next);
+    currentApplications.current = next;
+    setApplications(next);
+  }
+
+  async function saveApplication(input: ApplicationDraft, id?: string) {
+    const list = currentApplications.current;
+    const existing = list.find((app) => app.id === id);
+    if (id && !existing) throw new Error('This application no longer exists.');
     const now = new Date().toISOString();
     const record: ApplicationRecord = {
       ...input,
-      id: crypto.randomUUID(),
-      appliedAt: now,
+      id: existing?.id ?? crypto.randomUUID(),
+      appliedAt: existing && !(existing.status === 'saved' && input.status === 'applied') ? existing.appliedAt : now,
       updatedAt: now,
     };
-    const next = [record, ...applications];
-    setApplications(next);
-    persistApplications(next);
+    saveApplications(existing ? list.map((app) => app.id === id ? record : app) : [record, ...list]);
+  }
+
+  async function recordJobApplication(input: ApplicationDraft) {
+    const existing = input.url && currentApplications.current.find((app) => app.url === input.url);
+    if (!existing) return saveApplication(input);
+    if (input.status === 'saved' || existing.status !== 'saved') return;
+    return saveApplication({ ...existing, status: 'applied' }, existing.id);
+  }
+
+  async function saveJob(job: RankedJob) {
+    await recordJobApplication({
+      company: job.company,
+      role: job.role,
+      url: job.applyUrl,
+      location: job.location,
+      status: 'saved',
+      matchScore: job.matchScore,
+      notes: '',
+    });
   }
 
   async function updateStatus(id: string, status: ApplicationStatus) {
-    const now = new Date().toISOString();
-    const next = applications.map((a) => (a.id === id ? { ...a, status, updatedAt: now } : a));
-    setApplications(next);
-    persistApplications(next);
+    const existing = currentApplications.current.find((app) => app.id === id);
+    if (!existing) throw new Error('This application no longer exists.');
+    await saveApplication({ ...existing, status }, id);
   }
 
   async function deleteApplication(id: string) {
-    const next = applications.filter((a) => a.id !== id);
-    setApplications(next);
-    persistApplications(next);
+    if (settings.authToken && settings.authToken !== 'local-demo-token') {
+      await apiDeleteApplication(settings, id);
+    }
+    saveApplications(currentApplications.current.filter((app) => app.id !== id));
   }
 
-  function handleSyncComplete(nextProfile: UserProfile, nextApps: ApplicationRecord[]) {
-    setProfile(nextProfile);
-    persistProfile(nextProfile);
-    setApplications(nextApps);
-    persistApplications(nextApps);
+  function acceptSyncedApplications(remote: ApplicationRecord[], sent: ApplicationRecord[]) {
+    const sentById = new Map(sent.map((app) => [app.id, app]));
+    const currentById = new Map(currentApplications.current.map((app) => [app.id, app]));
+    for (const app of remote) {
+      // Leave edits made while syncing in place, including locally removed records.
+      if (currentById.get(app.id) === sentById.get(app.id)) currentById.set(app.id, app);
+    }
+    saveApplications([...currentById.values()]);
   }
 
   function openDashboard() {
@@ -154,9 +185,8 @@ export default function App() {
     setLimitMessage(undefined);
   }
 
-  // Deferred auth: ONLY prompt sign-in right when the user clicks Apply on a job
   function requestApplyJob(job: RankedJob) {
-    if (!settings.authUser) {
+    if (job.applyChannel === 'direct' && !settings.authUser) {
       setPendingApplyJob(job);
       setAuthModalOpen(true);
       return;
@@ -191,7 +221,7 @@ export default function App() {
 
   function handleSignOut() {
     window.google?.accounts?.id?.disableAutoSelect?.();
-    const next: WebSettings = { ...settings, authToken: '', authUser: null };
+    const next: WebSettings = { ...settings, authToken: '', authUser: null, lastSyncedAt: null };
     saveSettings(next);
   }
 
@@ -206,10 +236,11 @@ export default function App() {
           planTier={planTier}
           onSaveProfile={saveProfile}
           onSaveSettings={saveSettings}
-          onAddApplication={addApplication}
+          onSaveApplication={saveApplication}
+          onSaveJob={saveJob}
           onUpdateStatus={updateStatus}
           onDeleteApplication={deleteApplication}
-          onSyncComplete={handleSyncComplete}
+          onSyncApplications={acceptSyncedApplications}
           onBackToLanding={() => {
             setView('landing');
             window.scrollTo({ top: 0 });
@@ -250,11 +281,13 @@ export default function App() {
           onSuccess={handleAuthSuccess}
         />
         <ApplyModal
+          key={applyingJob?.id ?? 'closed'}
           job={applyingJob}
+          saved={Boolean(applyingJob && applications.some((app) => app.url === applyingJob.applyUrl && app.status === 'saved'))}
           profile={profile}
           settings={settings}
           onClose={() => setApplyingJob(null)}
-          onRecordApplication={addApplication}
+          onRecordApplication={recordJobApplication}
         />
       </>
     );
@@ -426,11 +459,13 @@ export default function App() {
         onSuccess={handleAuthSuccess}
       />
       <ApplyModal
+        key={applyingJob?.id ?? 'closed'}
         job={applyingJob}
+        saved={Boolean(applyingJob && applications.some((app) => app.url === applyingJob.applyUrl && app.status === 'saved'))}
         profile={profile}
         settings={settings}
         onClose={() => setApplyingJob(null)}
-        onRecordApplication={addApplication}
+        onRecordApplication={recordJobApplication}
       />
     </div>
   );

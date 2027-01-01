@@ -50,6 +50,8 @@ export interface ApplicationRecord {
   updatedAt: string;
 }
 
+export type ApplicationDraft = Omit<ApplicationRecord, 'id' | 'appliedAt' | 'updatedAt'>;
+
 export interface MatchResult {
   score: number;
   matchedSkills: string[];
