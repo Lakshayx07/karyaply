@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Briefcase, Compass, FileText, LayoutDashboard, Settings, Sparkles } from 'lucide-react';
+import { ArrowLeft, Briefcase, Compass, FileText, LayoutDashboard, Settings } from 'lucide-react';
 import type { RankedJob } from '../../data/jobsCatalog';
 import type { PlanTier } from '../../lib/storage';
 import type { ApplicationDraft, ApplicationRecord, ApplicationStatus, UserProfile, WebSettings } from '../../types/app';
@@ -62,9 +62,8 @@ export default function WorkspaceShell({
     <div className="min-h-screen bg-[#f5f8fc] text-slate-950">
       <header className="glass-nav sticky top-0 z-30 border-b border-slate-200">
         <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6">
-          <button type="button" onClick={onBackToLanding} aria-label="Karyaply homepage" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold text-slate-950 hover:text-blue-800 focus-visible:outline focus-visible:outline-blue-700">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-blue-700 text-white"><Sparkles className="h-4 w-4" aria-hidden="true" /></span>
-            Karyaply
+          <button type="button" onClick={onBackToLanding} className="k-secondary">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to home
           </button>
           <button type="button" aria-current={activeTab === 'settings' ? 'page' : undefined} onClick={() => navigate('settings')} className="k-secondary">
             <Settings className="h-4 w-4" aria-hidden="true" /> Settings

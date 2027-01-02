@@ -55,12 +55,8 @@ export async function apiGoogleLogin(baseUrl: string, credential: string) {
   );
 }
 
-export async function apiGoogleDemoLogin(baseUrl: string, name?: string, email?: string) {
-  return request<{ token: string; user: AuthUser }>(
-    baseUrl,
-    '/api/auth/google-demo',
-    { method: 'POST', body: JSON.stringify({ name, email }) }
-  );
+export async function apiCurrentUser(baseUrl: string, token: string, signal: AbortSignal) {
+  return request<{ user: AuthUser }>(baseUrl, '/api/auth/me', { signal }, token);
 }
 
 export async function apiPushProfile(settings: WebSettings, profile: UserProfile): Promise<void> {
@@ -115,6 +111,7 @@ export async function apiMatch(
 
 export async function apiDirectApply(
   baseUrl: string,
+  token: string,
   payload: {
     jobId: string;
     company: string;
@@ -131,7 +128,7 @@ export async function apiDirectApply(
   return request(baseUrl, '/api/applications/direct-apply', {
     method: 'POST',
     body: JSON.stringify(payload),
-  });
+  }, token);
 }
 
 export async function apiSubmitFeedback(

@@ -9,6 +9,7 @@ interface Props {
   onBack: () => void;
   onCheckAts: () => void;
   onConfirm: () => void;
+  confirmLabel: string;
 }
 
 interface Field {
@@ -57,7 +58,7 @@ function fieldIssue(field: Field, value: string | undefined) {
   return field.validate?.(trimmed);
 }
 
-export default function ProfileReview({ profile, headingRef, onChange, onBack, onCheckAts, onConfirm }: Props) {
+export default function ProfileReview({ profile, headingRef, onChange, onBack, onCheckAts, onConfirm, confirmLabel }: Props) {
   const prefix = useId();
   const [skillInput, setSkillInput] = useState('');
   const skills = profile.skills ?? [];
@@ -189,7 +190,7 @@ export default function ProfileReview({ profile, headingRef, onChange, onBack, o
             Check ATS score
           </button>
           <button type="button" onClick={onConfirm} className="k-primary">
-            Confirm profile <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            {confirmLabel} <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>

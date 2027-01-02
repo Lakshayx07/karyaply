@@ -1,5 +1,6 @@
 import {
   DEFAULT_SETTINGS,
+  DEMO_PROFILE,
   EMPTY_PROFILE,
   type ApplicationRecord,
   type UserProfile,
@@ -32,7 +33,7 @@ function write<T>(key: string, value: T): void {
 export function loadProfile(): UserProfile {
   const saved = read<Partial<UserProfile> | null>(KEYS.profile, null);
   // Never pre-populate fake/demo user details until the user actually uploads a resume
-  if (!saved || saved.resumeFileName === 'sample-resume.txt') {
+  if (!saved || (saved.resumeFileName === DEMO_PROFILE.resumeFileName && saved.resumeText === DEMO_PROFILE.resumeText)) {
     return { ...EMPTY_PROFILE, customAnswers: { ...EMPTY_PROFILE.customAnswers } };
   }
   return {

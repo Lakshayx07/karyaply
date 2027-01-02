@@ -74,7 +74,7 @@ export default function ApplyModal({ job, profile, settings, onClose, onRecordAp
     setBusy(true);
     setError('');
     try {
-      const result = await apiDirectApply(settings.apiBaseUrl, {
+      const result = await apiDirectApply(settings.apiBaseUrl, settings.authToken, {
         jobId: posting.id,
         company: posting.company,
         role: posting.role,

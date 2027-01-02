@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Download,
@@ -15,7 +15,7 @@ import OnboardingFlow from './components/OnboardingFlow';
 import { PricingSection, ProUpgradeModal } from './components/PricingSection';
 import WorkspaceShell from './components/workspace/WorkspaceShell';
 import type { RankedJob } from './data/jobsCatalog';
-import { apiDeleteApplication } from './lib/api';
+import { apiCurrentUser, apiDeleteApplication } from './lib/api';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import {
   getPlatformOption,
@@ -52,11 +52,33 @@ export default function App() {
   const [limitMessage, setLimitMessage] = useState<string | undefined>(undefined);
   const [applyingJob, setApplyingJob] = useState<RankedJob | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [pendingApplyJob, setPendingApplyJob] = useState<RankedJob | null>(null);
+  const [pendingDashboard, setPendingDashboard] = useState(false);
+  const [verifiedSession, setVerifiedSession] = useState<{ apiBaseUrl: string; token: string; user: AuthUser } | null>(null);
+  const [pendingJobAction, setPendingJobAction] = useState<{ kind: 'apply' | 'save'; job: RankedJob } | null>(null);
+  const [jobSaveError, setJobSaveError] = useState('');
   const [pendingFeedback, setPendingFeedback] = useState<PendingFeedback | null>(null);
   const [feedbackAutoSubmit, setFeedbackAutoSubmit] = useState<PendingFeedback | null>(null);
 
   const pwa = usePwaInstall();
+  const { apiBaseUrl, authToken } = settings;
+  const signedInUser = verifiedSession?.token === authToken && verifiedSession.apiBaseUrl === apiBaseUrl
+    ? verifiedSession.user
+    : null;
+
+  useEffect(() => {
+    if (!authToken || authToken === 'local-demo-token' || signedInUser) return;
+    const controller = new AbortController();
+    void apiCurrentUser(apiBaseUrl, authToken, controller.signal)
+      .then(({ user }) => {
+        if (!controller.signal.aborted && user.provider !== 'google-demo') {
+          setVerifiedSession({ apiBaseUrl, token: authToken, user });
+        }
+      })
+      .catch(() => {
+        // Leave the dashboard locked when the saved session cannot be verified.
+      });
+    return () => controller.abort();
+  }, [apiBaseUrl, authToken, signedInUser]);
 
   const jobTracking = useMemo(() => new Map(
     [...applications]
@@ -103,13 +125,24 @@ export default function App() {
   }
 
   async function toggleSavedJob(job: RankedJob) {
+    setJobSaveError('');
+    if (!signedInUser) {
+      setPendingJobAction({ kind: 'save', job });
+      setAuthModalOpen(true);
+      return;
+    }
+
     const saved = currentApplications.current.filter((app) => app.url === job.applyUrl && app.status === 'saved');
     if (saved.length) {
       for (const application of saved) await deleteApplication(application.id);
       return;
     }
 
-    await recordJobApplication({
+    await saveJob(job);
+  }
+
+  function saveJob(job: RankedJob) {
+    return recordJobApplication({
       company: job.company,
       role: job.role,
       url: job.applyUrl,
@@ -143,17 +176,30 @@ export default function App() {
     saveApplications([...currentById.values()]);
   }
 
-  function openDashboard() {
+  function enterDashboard() {
     const { hash, pathname, search } = window.location;
     if (hash) window.history.replaceState(window.history.state, '', pathname + search);
     setView('dashboard');
     window.scrollTo({ top: 0 });
   }
 
-  function handleFinishOnboarding() {
+  function openDashboard() {
+    if (signedInUser) enterDashboard();
+  }
+
+  function completeOnboarding() {
     setOnboarded(true);
     setHasOnboarded(true);
-    openDashboard();
+    enterDashboard();
+  }
+
+  function handleFinishOnboarding() {
+    if (signedInUser) {
+      completeOnboarding();
+      return;
+    }
+    setPendingDashboard(true);
+    setAuthModalOpen(true);
   }
 
   async function handleDownload(option: PlatformOption) {
@@ -189,8 +235,8 @@ export default function App() {
   }
 
   function requestApplyJob(job: RankedJob) {
-    if (job.applyChannel === 'direct' && !settings.authUser) {
-      setPendingApplyJob(job);
+    if (!signedInUser) {
+      setPendingJobAction({ kind: 'apply', job });
       setAuthModalOpen(true);
       return;
     }
@@ -198,8 +244,10 @@ export default function App() {
   }
 
   function handleAuthSuccess(token: string, user: AuthUser) {
+    const verified = Boolean(token) && token !== 'local-demo-token' && user.provider !== 'google-demo';
     const next: WebSettings = { ...settings, authToken: token, authUser: user };
     saveSettings(next);
+    setVerifiedSession(verified ? { apiBaseUrl, token, user } : null);
     setAuthModalOpen(false);
     if (!profile.email || !profile.fullName) {
       const merged: UserProfile = {
@@ -212,13 +260,19 @@ export default function App() {
       setProfile(merged);
       persistProfile(merged);
     }
-    if (pendingApplyJob) {
-      setApplyingJob(pendingApplyJob);
-      setPendingApplyJob(null);
+    if (verified && pendingJobAction) {
+      const { kind, job } = pendingJobAction;
+      setPendingJobAction(null);
+      if (kind === 'apply') setApplyingJob(job);
+      else void saveJob(job).catch(() => setJobSaveError('Could not save this job. Try again.'));
     }
     if (pendingFeedback) {
       setFeedbackAutoSubmit(pendingFeedback);
       setPendingFeedback(null);
+    }
+    if (verified && pendingDashboard) {
+      setPendingDashboard(false);
+      completeOnboarding();
     }
   }
 
@@ -226,10 +280,14 @@ export default function App() {
     window.google?.accounts?.id?.disableAutoSelect?.();
     const next: WebSettings = { ...settings, authToken: '', authUser: null, lastSyncedAt: null };
     saveSettings(next);
+    setVerifiedSession(null);
+    setApplyingJob(null);
+    setView('landing');
+    window.scrollTo({ top: 0 });
   }
 
   // Returning user dashboard view
-  if (view === 'dashboard') {
+  if (view === 'dashboard' && signedInUser) {
     return (
       <>
         <WorkspaceShell
@@ -269,21 +327,6 @@ export default function App() {
           }}
           onActivatePlan={handleActivatePlan}
         />
-        <AuthModal
-          open={authModalOpen}
-          apiBaseUrl={settings.apiBaseUrl}
-          profile={profile}
-          reason={
-            pendingApplyJob
-              ? `Sign in with Google to apply for ${pendingApplyJob.role} at ${pendingApplyJob.company}.`
-              : undefined
-          }
-          onClose={() => {
-            setAuthModalOpen(false);
-            setPendingApplyJob(null);
-          }}
-          onSuccess={handleAuthSuccess}
-        />
         <ApplyModal
           key={applyingJob?.id ?? 'closed'}
           job={applyingJob}
@@ -301,11 +344,11 @@ export default function App() {
     <div id="top" className="min-h-screen overflow-x-clip bg-white text-[#1d1d1f]">
       <Navbar
         returningUser={hasOnboarded}
-        user={settings.authUser}
+        user={signedInUser}
         profile={profile}
         planTier={planTier}
-        onStart={scrollToStart}
         onOpenDashboard={openDashboard}
+        onSignIn={() => setAuthModalOpen(true)}
         onOpenPro={() => setProModalOpen(true)}
         onSignOut={handleSignOut}
       />
@@ -316,6 +359,7 @@ export default function App() {
         initialProfile={profile}
         planTier={planTier}
         jobTracking={jobTracking}
+        jobSaveError={jobSaveError}
         onToggleSavedJob={toggleSavedJob}
         onProfileChange={(next) => {
           setProfile(next);
@@ -323,6 +367,7 @@ export default function App() {
         }}
         onApplyJob={requestApplyJob}
         onFinishToDashboard={handleFinishOnboarding}
+        signedIn={Boolean(signedInUser)}
         onOpenPro={(msg) => openUpgradeModal(msg)}
       />
 
@@ -450,22 +495,25 @@ export default function App() {
         apiBaseUrl={settings.apiBaseUrl}
         profile={profile}
         reason={
-          pendingApplyJob
-            ? `Sign in with Google to apply for ${pendingApplyJob.role} at ${pendingApplyJob.company}.`
+          pendingDashboard
+            ? 'Sign in to continue after reviewing your resume.'
+            : pendingJobAction
+            ? `Sign in to ${pendingJobAction.kind === 'apply' ? 'apply for' : 'save'} ${pendingJobAction.job.role} at ${pendingJobAction.job.company}.`
             : pendingFeedback
             ? 'Sign in first so we can send your name and rating with your feedback.'
             : undefined
         }
         onClose={() => {
           setAuthModalOpen(false);
-          setPendingApplyJob(null);
+          setPendingJobAction(null);
           setPendingFeedback(null);
+          setPendingDashboard(false);
         }}
         onSuccess={handleAuthSuccess}
       />
       <ApplyModal
         key={applyingJob?.id ?? 'closed'}
-        job={applyingJob}
+        job={signedInUser ? applyingJob : null}
         saved={Boolean(applyingJob && applications.some((app) => app.url === applyingJob.applyUrl && app.status === 'saved'))}
         profile={profile}
         settings={settings}

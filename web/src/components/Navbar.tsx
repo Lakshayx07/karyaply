@@ -4,8 +4,8 @@ import type { AuthUser, UserProfile } from '../types/app';
 import UserProfileMenu from './UserProfileMenu';
 
 interface Props {
-  onStart: () => void;
   onOpenDashboard: () => void;
+  onSignIn: () => void;
   returningUser: boolean;
   user: AuthUser | null;
   profile: UserProfile;
@@ -15,8 +15,8 @@ interface Props {
 }
 
 export default function Navbar({
-  onStart,
   onOpenDashboard,
+  onSignIn,
   returningUser,
   user,
   profile,
@@ -24,6 +24,7 @@ export default function Navbar({
   onOpenPro,
   onSignOut,
 }: Props) {
+  const showDashboard = Boolean(user && returningUser);
   return (
     <header className="glass-nav sticky top-0 z-40 border-b border-slate-200">
       <div className="mx-auto flex h-16 max-w-[1224px] items-center justify-between gap-2 px-5 sm:px-8">
@@ -42,13 +43,16 @@ export default function Navbar({
         </nav>
 
         <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={returningUser ? onOpenDashboard : onStart}
-            className="k-primary px-3.5 text-[13px] sm:px-5"
-          >
-            {returningUser ? 'Dashboard' : 'Get started'}
-          </button>
+          {!user && (
+            <button type="button" onClick={onSignIn} className="k-primary shrink-0">
+              Sign in
+            </button>
+          )}
+          {showDashboard && (
+            <button type="button" onClick={onOpenDashboard} className="k-primary">
+              Dashboard
+            </button>
+          )}
 
           {user && (
             <UserProfileMenu
