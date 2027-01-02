@@ -3,28 +3,29 @@ import { Search } from 'lucide-react';
 import type { RankedJob } from '../../data/jobsCatalog';
 import { useLiveJobs } from '../../hooks/useLiveJobs';
 import { FREE_LIMITS, isProPlan, type PlanTier } from '../../lib/usageLimits';
-import type { ApplicationRecord, UserProfile } from '../../types/app';
+import type { ApplicationStatus, UserProfile } from '../../types/app';
 import LiveJobCard from '../LiveJobCard';
 import LiveJobsStatus from '../LiveJobsStatus';
 
 interface Props {
   profile: UserProfile;
-  applications: ApplicationRecord[];
+  jobTracking: ReadonlyMap<string, ApplicationStatus>;
   planTier: PlanTier;
   onApplyJob: (job: RankedJob) => void;
+  onToggleSavedJob: (job: RankedJob) => Promise<void>;
+  onOpenResume: () => void;
   onOpenPro: (message?: string) => void;
 }
 
 const MODES = ['all', 'Remote', 'Hybrid', 'On-site'] as const;
 
-export default function MatchedJobsView({ profile, applications, planTier, onApplyJob, onOpenPro }: Props) {
+export default function MatchedJobsView({ profile, jobTracking, planTier, onApplyJob, onToggleSavedJob, onOpenResume, onOpenPro }: Props) {
   const [query, setQuery] = useState('');
   const [region, setRegion] = useState<'india' | 'international'>('india');
   const [newestFirst, setNewestFirst] = useState(false);
   const [modeFilter, setModeFilter] = useState<typeof MODES[number]>('all');
   const hasResume = Boolean(profile.resumeFileName) || profile.skills.length > 0;
   const feed = useLiveJobs(hasResume, profile.skills);
-  const appliedUrls = new Set(applications.filter((app) => app.status !== 'saved').map((app) => app.url));
   const search = query.trim().toLowerCase();
   const indiaCount = feed.jobs.filter((job) => job.isIndia).length;
   const internationalCount = feed.jobs.length - indiaCount;
@@ -42,11 +43,14 @@ export default function MatchedJobsView({ profile, applications, planTier, onApp
   return (
     <div className="space-y-4 animate-fade-up sm:space-y-6">
       <div>
-        <h1 className="font-display text-[25px] font-bold leading-tight text-[#1d1d1f] sm:text-[34px]">Matched Jobs</h1>
+        <h1 className="font-display text-[25px] font-bold leading-tight text-[#1d1d1f] sm:text-[34px]">Jobs</h1>
         <p className="mt-1 text-[14.5px] text-[#6e6e73]">
-          {hasResume ? 'Find live internships and fresher roles matched to your skills.' : 'Upload a resume in Resume Studio to rank live openings by your skills.'}
+          {hasResume ? 'Find live internships and fresher roles matched to your skills.' : 'Add a resume or skills to see your best matches.'}
         </p>
       </div>
+      {!hasResume && (
+        <div className="k-panel p-5"><button type="button" className="k-primary" onClick={onOpenResume}>Set up resume</button></div>
+      )}
       {hasResume && (
         <>
           <div role="group" aria-label="Job region" className="inline-flex flex-wrap gap-2">
@@ -94,7 +98,13 @@ export default function MatchedJobsView({ profile, applications, planTier, onApp
           <LiveJobsStatus {...feed} empty={ranked.length === 0} filtered={Boolean(search) || modeFilter !== 'all'} region={region === 'india' ? 'in India' : 'outside India'} />
           <div className="grid gap-4 md:grid-cols-2">
             {visibleJobs.map((job) => (
-              <LiveJobCard key={job.id} job={job} isApplied={appliedUrls.has(job.applyUrl)} onTrack={onApplyJob} />
+              <LiveJobCard
+                key={job.id}
+                job={job}
+                onTrack={onApplyJob}
+                trackingStatus={jobTracking.get(job.applyUrl)}
+                onToggleSaved={onToggleSavedJob}
+              />
             ))}
             {lockedCount > 0 && (
               <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#0071e3]/35 bg-[#0071e3]/[0.03] p-8 text-center">

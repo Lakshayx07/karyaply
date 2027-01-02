@@ -1,242 +1,180 @@
 import { useState } from 'react';
-import { Cloud, Download, Loader2, LogOut, Puzzle, RefreshCw, ShieldCheck } from 'lucide-react';
-import { apiLogin, apiPullProfile, apiPushProfile, apiRegister, apiSyncApplications, checkApiHealth } from '../../lib/api';
-import type { ApplicationRecord, UserProfile, WebSettings } from '../../types/app';
+import { ArrowDownToLine, Download, Upload } from 'lucide-react';
+import { apiLogin, apiPullProfile, apiPushProfile, apiRegister, apiSyncApplications } from '../../lib/api';
+import { isProPlan, type PlanTier } from '../../lib/usageLimits';
+import { EMPTY_PROFILE, type ApplicationRecord, type UserProfile, type WebSettings } from '../../types/app';
 
 interface Props {
   settings: WebSettings;
   profile: UserProfile;
   applications: ApplicationRecord[];
+  planTier: PlanTier;
   onSaveSettings: (next: WebSettings) => void;
-  onSyncComplete: (profile: UserProfile, apps: ApplicationRecord[]) => void;
+  onSaveProfile: (profile: UserProfile) => Promise<void>;
+  onSyncApplications: (remote: ApplicationRecord[], sent: ApplicationRecord[]) => void;
+  onOpenPro: () => void;
+  onSignOut: () => void;
 }
 
+const INPUT = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base sm:text-sm';
+
 export default function ExtensionView({
-  settings,
-  profile,
-  applications,
-  onSaveSettings,
-  onSyncComplete,
+  settings, profile, applications, planTier, onSaveSettings, onSaveProfile, onSyncApplications, onOpenPro, onSignOut,
 }: Props) {
-  const [draft, setDraft] = useState<WebSettings>(settings);
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [server, setServer] = useState(settings.apiBaseUrl);
+  const [registering, setRegistering] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
+  const [confirmImport, setConfirmImport] = useState(false);
+  const [notice, setNotice] = useState<{ message: string; error?: boolean }>();
+  const signedIn = Boolean(settings.authToken && settings.authToken !== 'local-demo-token' && settings.authUser);
+  const hasProfile = Boolean(profile.resumeText || profile.fullName || profile.email || profile.skills.length);
 
-  async function handleAuth(e: React.FormEvent) {
-    e.preventDefault();
+  async function run(action: () => Promise<string>) {
+    if (busy) return;
     setBusy(true);
-    setMsg('');
+    setNotice(undefined);
     try {
-      const res =
-        authMode === 'register'
-          ? await apiRegister(draft.apiBaseUrl, name, email, password)
-          : await apiLogin(draft.apiBaseUrl, email, password);
-      const next: WebSettings = { ...draft, authToken: res.token, authUser: res.user };
-      setDraft(next);
-      onSaveSettings(next);
-      setMsg(`Signed in as ${res.user.email}. Click Sync Now to push your profile & applications.`);
-    } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Unable to authenticate. Ensure server is running on port 4000.');
+      setNotice({ message: await action() });
+    } catch (error) {
+      setNotice({ message: error instanceof Error && error.message !== 'Failed to fetch'
+        ? error.message : 'Could not reach the sync server. Check your connection and try again.', error: true });
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleSync() {
-    if (!draft.authToken) return;
-    setBusy(true);
-    setMsg('');
-    try {
-      const ok = await checkApiHealth(draft.apiBaseUrl);
-      if (!ok) throw new Error('Backend server is unreachable. Run "cd server && npm run dev".');
-      await apiPushProfile(draft, profile);
-      const remote = await apiPullProfile(draft);
-      const mergedProfile: UserProfile = remote.profile ? { ...profile, ...remote.profile } : profile;
-      const syncedApps = await apiSyncApplications(draft, applications);
-      onSyncComplete(mergedProfile, syncedApps);
-      const next = { ...draft, lastSyncedAt: new Date().toISOString() };
-      setDraft(next);
-      onSaveSettings(next);
-      setMsg(`Synced ${syncedApps.length} applications and your master resume profile with SQLite!`);
-    } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Sync failed.');
-    } finally {
-      setBusy(false);
-    }
+  function authenticate(event: React.FormEvent) {
+    event.preventDefault();
+    void run(async () => {
+      const url = server.trim();
+      if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) throw new Error('Enter a valid sync server URL.');
+      const result = registering ? await apiRegister(url, name, email, password) : await apiLogin(url, email, password);
+      onSaveSettings({ ...settings, apiBaseUrl: url, authToken: result.token, authUser: result.user, lastSyncedAt: null });
+      setPassword('');
+      return `Signed in as ${result.user.email}.`;
+    });
   }
 
-  function logout() {
-    const next = { ...draft, authToken: '', authUser: null };
-    setDraft(next);
-    onSaveSettings(next);
-    setMsg('Signed out. Local data remains safe in your browser.');
+  function syncResume(direction: 'send' | 'import') {
+    setConfirmImport(false);
+    void run(async () => {
+      if (direction === 'send') {
+        await apiPushProfile(settings, profile);
+        return 'Resume sent. Sign in with the same account in the extension and import your profile.';
+      }
+      const remote = await apiPullProfile(settings);
+      if (!remote.profile) return 'There is no resume on this account to import.';
+      await onSaveProfile({
+        ...EMPTY_PROFILE,
+        ...remote.profile,
+        resumeText: remote.resumeText || remote.profile.resumeText || '',
+        customAnswers: { ...EMPTY_PROFILE.customAnswers, ...remote.profile.customAnswers },
+      });
+      return 'Resume imported. Your saved skills are available in Jobs.';
+    });
   }
 
-  function saveAiConfig() {
-    onSaveSettings(draft);
-    setMsg('Saved AI & API configuration locally.');
+  function syncTracker() {
+    void run(async () => {
+      const synced = await apiSyncApplications(settings, applications);
+      onSyncApplications(synced, applications);
+      onSaveSettings({ ...settings, lastSyncedAt: new Date().toISOString() });
+      return `Tracker synced. ${synced.length} ${synced.length === 1 ? 'application' : 'applications'} on this account.`;
+    });
   }
 
   return (
-    <div className="space-y-6 animate-fade-up">
-      <div>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Extension &amp; sync</h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600">
-          Use the Chrome extension to fill in common fields on supported application forms.
-        </p>
-      </div>
+    <div className="space-y-5">
+      <header>
+        <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Settings</h1>
+        <p className="mt-1 text-sm text-slate-600">Manage your plan, browser extension, and optional sync.</p>
+      </header>
 
-      <section aria-labelledby="extension-setup" className="k-panel p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <section aria-label="Plan" className="k-panel flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+        <div>
+          <h2 className="font-display text-base font-bold text-slate-950">{isProPlan(planTier) ? 'Pro preview' : 'Free plan'}</h2>
+          <p className="mt-1 text-sm text-slate-600">Paid checkout is currently unavailable.</p>
+        </div>
+        <button type="button" onClick={onOpenPro} className="k-secondary">View plans</button>
+      </section>
+
+      <section aria-label="Chrome extension" className="k-panel p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 id="extension-setup" className="font-display text-lg font-bold text-slate-950">Install the Chrome extension</h2>
-            <p className="mt-1 text-sm text-slate-600">Install the extension on a desktop browser.</p>
+            <h2 className="font-display text-base font-bold text-slate-950">Chrome extension</h2>
+            <p className="mt-1 text-sm text-slate-600">Reuse your profile on supported application forms.</p>
           </div>
-          <a href="/downloads/Karyaply-Extension-v1.0.zip" download className="k-primary">
+          <a className="k-secondary" href="/downloads/Karyaply-Extension-v1.0.zip" download>
             <Download className="h-4 w-4" aria-hidden="true" /> Download extension
           </a>
         </div>
-        <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-slate-700">
-          <li>Download and unzip the extension.</li>
-          <li>In Chrome, open <code className="break-all text-xs font-semibold">chrome://extensions</code> and turn on Developer mode.</li>
-          <li>Choose <strong>Load unpacked</strong> and select the folder containing <code className="text-xs">manifest.json</code>.</li>
-        </ol>
+        <details className="mt-3 border-t border-slate-200 pt-3 text-sm text-slate-700">
+          <summary className="cursor-pointer font-semibold text-slate-800">Installation instructions</summary>
+          <ol className="mt-2 list-decimal space-y-2 pl-5">
+            <li>Unzip the download on your computer.</li>
+            <li>Open <code>chrome://extensions</code> in desktop Chrome and enable Developer mode.</li>
+            <li>Choose <strong>Load unpacked</strong> and select the folder containing <code>manifest.json</code>.</li>
+            <li>To use your web profile, sign in to the extension with the same sync account.</li>
+          </ol>
+        </details>
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        {/* Cloud Sync */}
-        <div className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.025)] space-y-4">
-          <div className="flex items-center gap-2.5">
-            <Cloud className="h-5 w-5 text-[#0071e3]" />
-            <h2 className="font-display text-[18px] font-bold text-[#1d1d1f]">Sync your profile</h2>
+      <section aria-label="Account and sync" className="k-panel space-y-4 p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-display text-base font-bold text-slate-950">Account and sync</h2>
+            <p className="mt-1 break-words text-sm text-slate-600">
+              {signedIn ? `Signed in as ${settings.authUser?.email}` : 'Your resume and tracker work in this browser. Sign in to sync them across devices.'}
+            </p>
           </div>
+          {settings.authUser && <button type="button" disabled={busy} className="k-secondary" onClick={() => { setNotice(undefined); onSignOut(); }}>Sign out</button>}
+        </div>
 
-          <input
-            className="w-full rounded-xl border border-black/10 bg-[#fbfbfd] px-3.5 py-2.5 font-mono text-[12.5px] focus:border-[#0071e3] focus:outline-none"
-            aria-label="Sync server URL"
-            value={draft.apiBaseUrl}
-            onChange={(e) => setDraft((p) => ({ ...p, apiBaseUrl: e.target.value }))}
-            placeholder="http://localhost:4000"
-          />
-
-          {draft.authUser ? (
-            <div className="space-y-3 rounded-2xl bg-[#f5f5f7] p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[13.5px] font-semibold text-[#1d1d1f]">{draft.authUser.name}</p>
-                  <p className="text-[12px] text-[#6e6e73]">{draft.authUser.email}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[11.5px] font-medium text-[#1d1d1f]"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  Sign out
+        {signedIn ? (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {hasProfile && (
+                <button type="button" disabled={busy} onClick={() => syncResume('send')} className="k-secondary disabled:opacity-60">
+                  <Upload className="h-4 w-4" aria-hidden="true" /> Send resume
                 </button>
-              </div>
-              <button
-                type="button"
-                onClick={handleSync}
-                disabled={busy}
-                className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0071e3] py-2.5 text-[13px] font-semibold text-white"
-              >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                Sync now
-              </button>
-              {draft.lastSyncedAt && (
-                <p className="text-center text-[11px] text-[#86868b]">
-                  Last synced: {new Date(draft.lastSyncedAt).toLocaleString()}
-                </p>
               )}
+              <button type="button" disabled={busy} onClick={() => hasProfile ? setConfirmImport(true) : syncResume('import')} className="k-secondary disabled:opacity-60">
+                <ArrowDownToLine className="h-4 w-4" aria-hidden="true" /> Import resume
+              </button>
+              <button type="button" disabled={busy} onClick={syncTracker} className="k-primary">Sync tracker</button>
             </div>
-          ) : (
-            <form onSubmit={handleAuth} className="space-y-3">
-              <div className="flex gap-1 rounded-full bg-[#f5f5f7] p-1">
-                {(['login', 'register'] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setAuthMode(m)}
-                    className={`flex-1 rounded-full py-1.5 text-[12px] font-semibold capitalize transition ${
-                      authMode === m ? 'bg-white text-[#1d1d1f] shadow-sm' : 'text-[#6e6e73]'
-                    }`}
-                  >
-                    {m}
-                  </button>
-                ))}
+            {confirmImport && (
+              <div className="flex flex-wrap items-center gap-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+                Importing a saved resume replaces the profile in this browser.
+                <button type="button" disabled={busy} className="k-primary" onClick={() => syncResume('import')}>Replace local profile</button>
+                <button type="button" className="k-secondary" onClick={() => setConfirmImport(false)}>Cancel</button>
               </div>
-              {authMode === 'register' && (
-                <input className="w-full rounded-xl border border-black/10 bg-[#fbfbfd] px-3.5 py-2.5 text-[13px] focus:border-[#0071e3] focus:outline-none" placeholder="Full Name" value={name} onChange={(e) => setName(e.target.value)} required />
-              )}
-              <input className="w-full rounded-xl border border-black/10 bg-[#fbfbfd] px-3.5 py-2.5 text-[13px] focus:border-[#0071e3] focus:outline-none" type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-              <input className="w-full rounded-xl border border-black/10 bg-[#fbfbfd] px-3.5 py-2.5 text-[13px] focus:border-[#0071e3] focus:outline-none" type="password" placeholder="Password (min 6 chars)" value={password} onChange={(e) => setPassword(e.target.value)} required />
-              <button
-                type="submit"
-                disabled={busy}
-                className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0071e3] py-2.5 text-[13px] font-semibold text-white"
-              >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                {authMode === 'register' ? 'Create Account' : 'Sign In'}
+            )}
+            {settings.lastSyncedAt && <p className="text-xs text-slate-600">Last tracker sync {new Date(settings.lastSyncedAt).toLocaleString()}</p>}
+          </>
+        ) : (
+          <form onSubmit={authenticate} className="grid max-w-md gap-3">
+            {registering && <label className="text-sm font-medium text-slate-800">Name<input autoComplete="name" className={INPUT} value={name} onChange={(event) => setName(event.target.value)} required /></label>}
+            <label className="text-sm font-medium text-slate-800">Email address<input type="email" autoComplete="email" className={INPUT} value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
+            <label className="text-sm font-medium text-slate-800">Password<input type="password" autoComplete={registering ? 'new-password' : 'current-password'} minLength={registering ? 6 : undefined} className={INPUT} value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+            <details className="text-sm text-slate-600">
+              <summary className="cursor-pointer font-medium">Sync server</summary>
+              <label className="mt-2 block">Server URL<input type="url" className={INPUT} value={server} onChange={(event) => setServer(event.target.value)} required /></label>
+            </details>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="submit" className="k-primary" disabled={busy}>{registering ? 'Create sync account' : 'Sign in to sync'}</button>
+              <button type="button" className="min-h-11 text-sm font-semibold text-blue-700 hover:underline" disabled={busy} onClick={() => { setRegistering((previous) => !previous); setNotice(undefined); }}>
+                {registering ? 'I have an account' : 'Create an account'}
               </button>
-            </form>
-          )}
-        </div>
-
-        {/* BYOK AI Settings */}
-        <div className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.025)] space-y-4">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="h-5 w-5 text-[#0071e3]" />
-            <h2 className="font-display text-[18px] font-bold text-[#1d1d1f]">Advanced settings</h2>
-          </div>
-          <p className="text-[13px] text-[#6e6e73]">
-            Your API key stays strictly inside your browser storage and is never persisted on the server.
-          </p>
-          <select
-            className="w-full rounded-xl border border-black/10 bg-[#fbfbfd] px-3.5 py-2.5 text-[13px] focus:border-[#0071e3] focus:outline-none"
-            value={draft.aiProvider}
-            onChange={(e) => setDraft((p) => ({ ...p, aiProvider: e.target.value as WebSettings['aiProvider'] }))}
-          >
-            <option value="auto">Auto (detect Gemini / OpenAI / template)</option>
-            <option value="gemini">Google Gemini (gemini-2.0-flash)</option>
-            <option value="openai">OpenAI (gpt-4o-mini)</option>
-          </select>
-          <input
-            type="password"
-            className="w-full rounded-xl border border-black/10 bg-[#fbfbfd] px-3.5 py-2.5 text-[13px] focus:border-[#0071e3] focus:outline-none"
-            placeholder="Paste Gemini (AIza...) or OpenAI (sk-...) key"
-            value={draft.aiApiKey}
-            onChange={(e) => setDraft((p) => ({ ...p, aiApiKey: e.target.value }))}
-          />
-          <button
-            type="button"
-            onClick={saveAiConfig}
-            className="w-full rounded-full border border-black/10 bg-[#f5f5f7] py-2.5 text-[13px] font-semibold text-[#1d1d1f] transition hover:bg-black/[0.06]"
-          >
-            Save Configuration
-          </button>
-
-          <div className="rounded-2xl bg-[#f5f5f7] p-4 text-[12px] leading-relaxed text-[#424245]">
-            <p className="flex items-center gap-1.5 font-semibold text-[#1d1d1f]">
-              <Puzzle className="h-3.5 w-3.5 text-[#0071e3]" />
-              Pairing Tip
-            </p>
-            <p className="mt-1">
-              Sign in with the same email &amp; password inside the Chrome extension’s <strong>Sync</strong> tab so every job portal autofills your latest web-app profile.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {msg && (
-        <div className="rounded-2xl bg-[#f5f5f7] px-4 py-3 text-[13px] font-medium text-[#1d1d1f]">
-          {msg}
-        </div>
-      )}
+            </div>
+          </form>
+        )}
+        {busy && <p role="status" className="text-sm text-slate-600">Connecting to the sync server…</p>}
+        {notice && <p role={notice.error ? 'alert' : 'status'} className={`rounded-lg px-3 py-2 text-sm ${notice.error ? 'bg-rose-50 text-rose-900' : 'bg-blue-50 text-blue-900'}`}>{notice.message}</p>}
+      </section>
     </div>
   );
 }

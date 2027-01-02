@@ -16,7 +16,8 @@ async function request<T>(
   const res = await fetch(`${cleanBase}${path}`, { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
+    const failure = new Error((data as { error?: string }).error || `Request failed (${res.status})`);
+    throw Object.assign(failure, { status: res.status });
   }
   return data as T;
 }
@@ -91,6 +92,14 @@ export async function apiSyncApplications(
     settings.authToken
   );
   return res.applications;
+}
+
+export async function apiDeleteApplication(settings: WebSettings, id: string): Promise<void> {
+  try {
+    await request(settings.apiBaseUrl, `/api/applications/${encodeURIComponent(id)}`, { method: 'DELETE' }, settings.authToken);
+  } catch (error) {
+    if (!(error instanceof Error) || !('status' in error) || error.status !== 404) throw error;
+  }
 }
 
 export async function apiMatch(

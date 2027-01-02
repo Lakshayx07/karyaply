@@ -2,8 +2,6 @@ import { ArrowRight, ArrowUpRight, Briefcase, FileUp, LayoutDashboard, ShieldChe
 
 interface Props {
   onStart: () => void;
-  onOpenDashboard: () => void;
-  returningUser: boolean;
 }
 
 const PREVIEW_APPLICATIONS = [
@@ -12,7 +10,7 @@ const PREVIEW_APPLICATIONS = [
   { role: 'Software Engineer Trainee', location: 'Pune', status: 'Interview', color: 'bg-emerald-50 text-emerald-800' },
 ];
 
-export default function LandingHero({ onStart, onOpenDashboard, returningUser }: Props) {
+export default function LandingHero({ onStart }: Props) {
   return (
     <section className="k-hero overflow-hidden border-b border-slate-200 px-5 py-14 sm:px-8 sm:py-24">
       <div className="mx-auto grid max-w-[1160px] items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
@@ -25,9 +23,9 @@ export default function LandingHero({ onStart, onOpenDashboard, returningUser }:
             Upload your resume, discover roles that fit your skills, and manage every application in one place.
           </p>
           <div className="mt-7">
-            <button type="button" onClick={returningUser ? onOpenDashboard : onStart} className="k-primary">
-              {returningUser ? <LayoutDashboard className="h-[18px] w-[18px]" aria-hidden="true" /> : <FileUp className="h-[18px] w-[18px]" aria-hidden="true" />}
-              {returningUser ? 'Open dashboard' : 'Upload your resume'}
+            <button type="button" onClick={onStart} className="k-primary">
+              <FileUp className="h-[18px] w-[18px]" aria-hidden="true" />
+              Upload resume
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
