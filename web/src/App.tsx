@@ -13,6 +13,7 @@ import LandingHero from './components/LandingHero';
 import Navbar from './components/Navbar';
 import OnboardingFlow from './components/OnboardingFlow';
 import { PricingSection, ProUpgradeModal } from './components/PricingSection';
+import ResumeBuilder from './components/resume/ResumeBuilder';
 import WorkspaceShell from './components/workspace/WorkspaceShell';
 import type { RankedJob } from './data/jobsCatalog';
 import { apiCurrentUser, apiDeleteApplication } from './lib/api';
@@ -52,6 +53,7 @@ export default function App() {
   const [limitMessage, setLimitMessage] = useState<string | undefined>(undefined);
   const [applyingJob, setApplyingJob] = useState<RankedJob | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [resumeBuilder, setResumeBuilder] = useState<'idle' | 'open' | 'closed'>('idle');
   const [pendingDashboard, setPendingDashboard] = useState(false);
   const [verifiedSession, setVerifiedSession] = useState<{ apiBaseUrl: string; token: string; user: AuthUser } | null>(null);
   const [pendingJobAction, setPendingJobAction] = useState<{ kind: 'apply' | 'save'; job: RankedJob } | null>(null);
@@ -353,7 +355,16 @@ export default function App() {
         onSignOut={handleSignOut}
       />
 
-      <LandingHero onStart={scrollToStart} />
+      <LandingHero onStart={scrollToStart} onCreateResume={() => setResumeBuilder('open')} />
+      {resumeBuilder !== 'idle' && (
+        <ResumeBuilder
+          visible={resumeBuilder === 'open' && !authModalOpen}
+          signedIn={Boolean(signedInUser)}
+          profile={profile}
+          onClose={() => setResumeBuilder('closed')}
+          onRequireSignIn={() => setAuthModalOpen(true)}
+        />
+      )}
 
       <OnboardingFlow
         initialProfile={profile}
@@ -495,7 +506,9 @@ export default function App() {
         apiBaseUrl={settings.apiBaseUrl}
         profile={profile}
         reason={
-          pendingDashboard
+          resumeBuilder === 'open'
+            ? 'Sign in to download your resume as a free PDF.'
+            : pendingDashboard
             ? 'Sign in to continue after reviewing your resume.'
             : pendingJobAction
             ? `Sign in to ${pendingJobAction.kind === 'apply' ? 'apply for' : 'save'} ${pendingJobAction.job.role} at ${pendingJobAction.job.company}.`
