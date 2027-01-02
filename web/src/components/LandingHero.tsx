@@ -1,7 +1,8 @@
-import { ArrowRight, ArrowUpRight, Briefcase, FileUp, LayoutDashboard, ShieldCheck } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Briefcase, FilePlus2, FileUp, LayoutDashboard, ShieldCheck } from 'lucide-react';
 
 interface Props {
   onStart: () => void;
+  onCreateResume: () => void;
 }
 
 const PREVIEW_APPLICATIONS = [
@@ -10,7 +11,7 @@ const PREVIEW_APPLICATIONS = [
   { role: 'Software Engineer Trainee', location: 'Pune', status: 'Interview', color: 'bg-emerald-50 text-emerald-800' },
 ];
 
-export default function LandingHero({ onStart }: Props) {
+export default function LandingHero({ onStart, onCreateResume }: Props) {
   return (
     <section className="k-hero overflow-hidden border-b border-slate-200 px-5 py-14 sm:px-8 sm:py-24">
       <div className="mx-auto grid max-w-[1160px] items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
@@ -22,11 +23,15 @@ export default function LandingHero({ onStart }: Props) {
           <p className="mt-5 max-w-md text-base leading-relaxed text-slate-600 sm:text-lg">
             Upload your resume, discover roles that fit your skills, and manage every application in one place.
           </p>
-          <div className="mt-7">
+          <div className="mt-7 flex flex-col items-start gap-3">
             <button type="button" onClick={onStart} className="k-primary">
               <FileUp className="h-[18px] w-[18px]" aria-hidden="true" />
               Upload resume
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button type="button" onClick={onCreateResume} aria-haspopup="dialog" className="k-secondary">
+              <FilePlus2 className="h-[18px] w-[18px]" aria-hidden="true" />
+              Create resume
             </button>
           </div>
           <p className="mt-5 flex items-center gap-2 text-sm text-slate-600">
