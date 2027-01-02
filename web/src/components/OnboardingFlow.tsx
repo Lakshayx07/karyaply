@@ -24,24 +24,24 @@ import {
 } from '../lib/resumeValidator';
 import {
   FREE_LIMITS,
-  canCheckAts,
   canUploadResume,
   getDailyUsage,
   isProPlan,
-  recordAtsCheck,
   recordResumeUpload,
   type PlanTier,
 } from '../lib/usageLimits';
-import { DEMO_PROFILE, EMPTY_PROFILE, type ApplicationStatus, type UserProfile } from '../types/app';
+import { EMPTY_PROFILE, type ApplicationStatus, type UserProfile } from '../types/app';
 
 interface Props {
   initialProfile: UserProfile;
   planTier: PlanTier;
   jobTracking: ReadonlyMap<string, ApplicationStatus>;
+  jobSaveError: string;
   onToggleSavedJob: (job: RankedJob) => Promise<void>;
   onProfileChange: (profile: UserProfile) => void;
   onApplyJob: (job: RankedJob) => void;
   onFinishToDashboard: () => void;
+  signedIn: boolean;
   onOpenPro: (message?: string) => void;
 }
 
@@ -52,14 +52,18 @@ const STEP_META = [
   { id: 4, label: 'Matched Jobs' },
 ] as const;
 
+const LEGACY_SAMPLE_TEXT = 'Aarav Sharma | B.Tech Computer Science (2027) | CGPA: 8.82 | Worked on web apps using React, TypeScript, Node.js, SQL, and Git.';
+
 export default function OnboardingFlow({
   initialProfile,
   planTier,
   jobTracking,
+  jobSaveError,
   onToggleSavedJob,
   onProfileChange,
   onApplyJob,
   onFinishToDashboard,
+  signedIn,
   onOpenPro,
 }: Props) {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -68,11 +72,9 @@ export default function OnboardingFlow({
   const [parseError, setParseError] = useState('');
   const [validation, setValidation] = useState<ResumeValidationResult | null>(null);
   const [pendingParsed, setPendingParsed] = useState<UserProfile | null>(null);
-  const [justUploaded, setJustUploaded] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(1);
-  const lastAtsProfile = useRef<UserProfile | null>(null);
 
   const audit = useMemo(() => auditResumeText(profile.resumeText ?? ''), [profile.resumeText]);
 
@@ -118,7 +120,6 @@ export default function OnboardingFlow({
 
       setProfile(parsed);
       onProfileChange(parsed);
-      setJustUploaded(true);
       setTimeout(() => {
         setStep(2);
       }, 650);
@@ -129,54 +130,16 @@ export default function OnboardingFlow({
     }
   }
 
-  function goToAtsStep() {
-    if (!audit.wordCount || lastAtsProfile.current === profile) {
-      setStep(3);
-      return;
-    }
-    if (!canCheckAts(planTier)) {
-      const limitMsg = `Daily ATS check limit exceeded (${FREE_LIMITS.maxAtsChecksPerDay}/${FREE_LIMITS.maxAtsChecksPerDay} checks used today). Subscribe to ₹99/mo or ₹149/2 mo for unlimited ATS checks.`;
-      onOpenPro(limitMsg);
-      return;
-    }
-    if (!isPro) recordAtsCheck();
-    lastAtsProfile.current = profile;
-    setStep(3);
-  }
-
   function acceptWarningResume() {
     if (!pendingParsed) return;
     setProfile(pendingParsed);
     onProfileChange(pendingParsed);
     setPendingParsed(null);
-    setJustUploaded(true);
     setStep(2);
   }
 
-  function handleUseSample() {
-    setParseError('');
-    // Intentionally slightly imperfect sample resume so Step 3 shows rich improvement feedback too!
-    const sample: UserProfile = {
-      ...DEMO_PROFILE,
-      portfolio: '',
-      resumeFileName: 'sample-btech-resume.pdf',
-      summary: '3rd year B.Tech CSE student looking for software engineering internships.',
-      resumeText:
-        'Aarav Sharma | B.Tech Computer Science (2027) | CGPA: 8.82 | Worked on web apps using React, TypeScript, Node.js, SQL, and Git.',
-      skills: ['React', 'TypeScript', 'Node.js', 'SQL', 'Git', 'REST APIs'],
-      customAnswers: {
-        ...DEMO_PROFILE.customAnswers,
-        proudProject: 'Worked on a student job tracker web app.',
-      },
-    };
-    setProfile(sample);
-    onProfileChange(sample);
-    setJustUploaded(true);
-    setStep(2);
-  }
-
-  const hasRealResume =
-    justUploaded || (Boolean(profile.resumeFileName) && profile.resumeFileName !== 'sample-resume.txt');
+  const hasRealResume = Boolean(profile.resumeFileName?.trim() && profile.resumeText?.trim())
+    && !(profile.resumeFileName === 'sample-btech-resume.pdf' && profile.resumeText === LEGACY_SAMPLE_TEXT);
   const activeStep: 1 | 2 | 3 | 4 = hasRealResume ? step : 1;
   useEffect(() => {
     if (activeStep === previousStep.current) return;
@@ -202,7 +165,7 @@ export default function OnboardingFlow({
                   type="button"
                   aria-current={active ? 'step' : undefined}
                   disabled={!unlocked}
-                  onClick={() => item.id === 3 && activeStep !== 3 ? goToAtsStep() : setStep(item.id)}
+                  onClick={() => setStep(item.id)}
                   className={`flex min-h-11 w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 sm:px-3 sm:text-sm ${active ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-700 disabled:text-slate-500'}`}
                 >
                   <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-md text-xs ${active ? 'bg-blue-700 text-white' : 'bg-slate-100'}`}>{item.id}</span>
@@ -344,14 +307,6 @@ export default function OnboardingFlow({
                   )}
                 </div>
               )}
-
-              {(!profile.resumeFileName || profile.resumeFileName === 'sample-btech-resume.pdf') && (
-                <div className="mt-5">
-                  <button type="button" onClick={handleUseSample} className="k-secondary" disabled={parsing}>
-                    Try a sample resume
-                  </button>
-                </div>
-              )}
             </div>
           )}
 
@@ -364,8 +319,9 @@ export default function OnboardingFlow({
                 onProfileChange(next);
               }}
               onBack={() => setStep(1)}
-              onCheckAts={goToAtsStep}
+              onCheckAts={() => setStep(3)}
               onConfirm={onFinishToDashboard}
+              confirmLabel={signedIn ? 'Confirm profile' : 'Sign in to continue'}
             />
           )}
 
@@ -382,7 +338,7 @@ export default function OnboardingFlow({
               <ResumeAuditPanel
                 audit={audit}
                 isPro={isPro}
-                sampleResume={profile.resumeFileName === 'sample-btech-resume.pdf'}
+                sampleResume={false}
                 onOpenPro={onOpenPro}
               />
 
@@ -427,17 +383,18 @@ export default function OnboardingFlow({
                   onClick={onFinishToDashboard}
                   className="btn-sheen inline-flex shrink-0 items-center gap-2 rounded-full bg-[#1d1d1f] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-black/85"
                 >
-                  Go to My Dashboard
+                  {signedIn ? 'Go to My Dashboard' : 'Sign in to continue'}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
 
               <div className="mt-6">
                 <LiveJobsStatus {...feed} empty={rankedJobs.length === 0} region="in India" />
+                {jobSaveError && <p role="alert" className="mt-3 text-sm text-rose-800">{jobSaveError}</p>}
               </div>
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 {visibleJobs.map((job) => (
-                  <LiveJobCard key={job.id} job={job} trackingStatus={jobTracking.get(job.applyUrl)} onToggleSaved={onToggleSavedJob} onTrack={onApplyJob} />
+                  <LiveJobCard key={job.id} job={job} canOpenPosting={signedIn} trackingStatus={jobTracking.get(job.applyUrl)} onToggleSaved={onToggleSavedJob} onTrack={onApplyJob} />
                 ))}
 
                 {lockedCount > 0 && (
@@ -459,7 +416,7 @@ export default function OnboardingFlow({
                 )}
               </div>
 
-              <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl bg-[#1d1d1f] p-6 text-white sm:flex-row">
+              {signedIn && <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl bg-[#1d1d1f] p-6 text-white sm:flex-row">
                 <div>
                   <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#60a5fa]">
                     <Sparkles className="h-3.5 w-3.5" />
@@ -480,7 +437,7 @@ export default function OnboardingFlow({
                   Open My Dashboard
                   <ArrowRight className="h-4 w-4" />
                 </button>
-              </div>
+              </div>}
             </div>
           )}
         </div>

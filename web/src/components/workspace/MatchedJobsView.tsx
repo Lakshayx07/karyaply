@@ -101,6 +101,7 @@ export default function MatchedJobsView({ profile, jobTracking, planTier, onAppl
               <LiveJobCard
                 key={job.id}
                 job={job}
+                canOpenPosting
                 onTrack={onApplyJob}
                 trackingStatus={jobTracking.get(job.applyUrl)}
                 onToggleSaved={onToggleSavedJob}

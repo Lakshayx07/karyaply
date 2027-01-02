@@ -28,7 +28,7 @@ const PLANS: Array<{
     tagline: 'Get started with resume review and job discovery.',
     features: [
       'View & apply to 5 matched openings',
-      '3 ATS score checks per day',
+      '3 dashboard ATS checks per day',
       '3 resume uploads per day',
       'Resume feedback',
       'Application tracker',

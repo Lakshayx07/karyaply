@@ -9,15 +9,17 @@ const updatedDate = new Intl.DateTimeFormat('en-IN', {
 
 interface Props {
   job: RankedJob;
+  canOpenPosting: boolean;
   trackingStatus?: ApplicationStatus;
   onToggleSaved: (job: RankedJob) => Promise<void>;
   onTrack: (job: RankedJob) => void;
 }
 
-export default function LiveJobCard({ job, trackingStatus, onToggleSaved, onTrack }: Props) {
+export default function LiveJobCard({ job, canOpenPosting, trackingStatus, onToggleSaved, onTrack }: Props) {
   const [updating, setUpdating] = useState(false);
   const saved = trackingStatus === 'saved';
   const [saveError, setSaveError] = useState(false);
+  const applyClass = 'inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#0071e3] px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-[#0077ed]';
 
   async function toggleSaved() {
     setUpdating(true);
@@ -69,16 +71,22 @@ export default function LiveJobCard({ job, trackingStatus, onToggleSaved, onTrac
         )}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 sm:mt-5">
-        <a
-          href={job.applyUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#0071e3] px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-[#0077ed]"
-          aria-label={`Apply for ${job.role} at ${job.company} (opens in a new tab)`}
-        >
-          Apply Now
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-        </a>
+        {canOpenPosting && job.applyChannel === 'external' ? (
+          <a
+            href={job.applyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={applyClass}
+            aria-label={`Apply for ${job.role} at ${job.company} (opens in a new tab)`}
+          >
+            Apply Now
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        ) : (
+          <button type="button" onClick={() => onTrack(job)} className={applyClass} aria-label={`Apply for ${job.role} at ${job.company}`}>
+            Apply Now
+          </button>
+        )}
         {trackingStatus && !saved ? (
           <span className={`inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold ${STATUS_META[trackingStatus].badge}`}>
             {STATUS_META[trackingStatus].label}
